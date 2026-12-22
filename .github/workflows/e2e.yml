@@ -79,7 +79,7 @@ jobs:
           key: playwright-apt-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
           restore-keys: |
             playwright-apt-${{ steps.playwright-version.outputs.image }}-
-            playwright-apt-${{ runner.os }}-
+            playwright-apt-
       - name: Install Playwright system dependencies
         timeout-minutes: 10
         run: |
@@ -96,6 +96,8 @@ jobs:
             sudo cp "$HOME"/.cache/playwright-apt/*.deb /var/cache/apt/archives/
           fi
           npx playwright install-deps chromium webkit
+          # Drop restored packages the mirror no longer offers.
+          sudo apt-get autoclean -y > /dev/null
           rm -f ~/.cache/playwright-apt/*.deb
           cp /var/cache/apt/archives/*.deb ~/.cache/playwright-apt/ 2>/dev/null || true
           echo "Cached $(find ~/.cache/playwright-apt -name "*.deb" | wc -l) packages ($(du -sh ~/.cache/playwright-apt | cut -f1))"
