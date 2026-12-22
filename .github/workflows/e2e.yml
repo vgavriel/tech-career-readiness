@@ -52,9 +52,11 @@ jobs:
         run: npm install -g npm@11
       - name: Install dependencies
         run: npm ci
-      - name: Get Playwright version
+      - name: Get Playwright version and runner image
         id: playwright-version
-        run: echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(node -p "require('playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         id: playwright-cache
         uses: actions/cache@v6
@@ -64,12 +66,45 @@ jobs:
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 10
-        run: npx playwright install --with-deps chromium webkit
-      # Browsers come from the cache, but their system libraries don't.
+        run: npx playwright install chromium webkit
+      # The browsers' system libraries come from Ubuntu's apt mirror, which can
+      # slow to a crawl (2026-12-16: 0.3 MB/s for ~190 MB, timing out e2e).
+      # Keep the downloaded .deb files in the Actions cache so apt only fetches
+      # packages that changed since the last runner image.
+      - name: Restore Playwright system packages
+        id: playwright-apt-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/playwright-apt
+          key: playwright-apt-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
+          restore-keys: |
+            playwright-apt-${{ steps.playwright-version.outputs.image }}-
+            playwright-apt-${{ runner.os }}-
       - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
         timeout-minutes: 10
-        run: npx playwright install-deps chromium webkit
+        run: |
+          # Keep .debs in /var/cache/apt/archives after install and retry
+          # dropped mirror connections.
+          sudo rm -f /etc/apt/apt.conf.d/docker-clean
+          printf '%s\n' \
+            'Binary::apt::APT::Keep-Downloaded-Packages "true";' \
+            'APT::Keep-Downloaded-Packages "true";' \
+            'Acquire::Retries "5";' \
+            | sudo tee /etc/apt/apt.conf.d/99playwright-ci > /dev/null
+          mkdir -p ~/.cache/playwright-apt
+          if compgen -G "$HOME/.cache/playwright-apt/*.deb" > /dev/null; then
+            sudo cp "$HOME"/.cache/playwright-apt/*.deb /var/cache/apt/archives/
+          fi
+          npx playwright install-deps chromium webkit
+          rm -f ~/.cache/playwright-apt/*.deb
+          cp /var/cache/apt/archives/*.deb ~/.cache/playwright-apt/ 2>/dev/null || true
+          echo "Cached $(find ~/.cache/playwright-apt -name "*.deb" | wc -l) packages ($(du -sh ~/.cache/playwright-apt | cut -f1))"
+      - name: Save Playwright system packages
+        if: steps.playwright-apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/playwright-apt
+          key: playwright-apt-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
       - name: Migrate database
         run: npx prisma migrate deploy
       - name: Generate Prisma client
