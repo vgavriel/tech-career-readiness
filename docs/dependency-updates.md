@@ -22,6 +22,12 @@ The existing npm, ESLint, and TypeScript version ceilings continue to block know
 incompatible releases. Their scheduled compatibility probes remain responsible
 for proposing removal of those ceilings.
 
+Prisma (`prisma`, `@prisma/client`, and `@prisma/adapter-pg`) is also held below 8.
+Prisma 8 removes the `generate`, `migrate deploy`, and `db seed` commands this repo
+uses and replaces the client API, so it needs a planned migration rather than a
+version bump. It has no compatibility probe: remove the ceiling as part of that
+migration. Prisma 7 patch and minor updates continue to auto-merge.
+
 Eligible updates use GitHub's PR auto-merge. The Main Branch Protection ruleset
 requires an up-to-date branch and all seven existing checks: `unit`, `integration`,
 `dependency-review`, `Analyze`, `CodeQL`, `a11y`, and `e2e`. Renovate's bypass applies

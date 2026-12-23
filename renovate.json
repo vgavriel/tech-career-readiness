@@ -77,6 +77,12 @@
       "matchManagers": ["npm"],
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<7.0.0"
+    },
+    {
+      "description": "Prisma 8 is blocked until the app is migrated: it drops prisma generate, migrate deploy, and db seed, and replaces @prisma/client.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["prisma", "@prisma/client", "@prisma/adapter-pg"],
+      "allowedVersions": "<8.0.0"
     }
   ]
 }
