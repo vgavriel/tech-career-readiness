@@ -235,10 +235,12 @@ export default function LessonNavigator({
   );
 
   return (
-    <div className="flex h-full flex-col gap-4 px-4 pb-4 pt-5">
+    <div className="flex h-full flex-col gap-4">
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-[color:var(--ink-900)]">{focusLabel}</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 min-[961px]:min-h-10 min-[961px]:pl-7">
+          <p className="flex items-center text-sm font-semibold text-[color:var(--ink-900)] min-[961px]:min-h-10">
+            {focusLabel}
+          </p>
           {focusKey ? (
             <button
               type="button"

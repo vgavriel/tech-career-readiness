@@ -165,6 +165,47 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+test("lesson cards sit directly on the page background", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(roadmapPath);
+  await expect(lessonContent(page)).toBeVisible();
+
+  const reader = page.getByRole("main");
+  await expect(reader).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(reader).toHaveCSS("border-top-width", "0px");
+  await expect(reader).toHaveCSS("box-shadow", "none");
+
+  // Below the sidebar breakpoint the navigator overlays the lesson, so it keeps its panel.
+  const usesOverlay = page.viewportSize()!.width <= 960;
+  await expect(
+    page.getByRole("button", {
+      name: usesOverlay ? "Open navigator" : "Collapse navigator",
+      exact: true,
+    })
+  ).toBeVisible();
+  const navigator = page.locator("#lesson-navigator");
+  await expect(navigator).toHaveCSS("border-top-width", usesOverlay ? "1px" : "0px");
+  if (usesOverlay) {
+    await expect(navigator).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    // The floating tab must not cover lesson text as it scrolls past.
+    const tab = await page.getByRole("button", { name: "Open navigator" }).boundingBox();
+    const content = await lessonContent(page).boundingBox();
+    expect(tab!.x + tab!.width).toBeLessThanOrEqual(content!.x);
+  } else {
+    await expect(navigator).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    // The toggle stays put when used, and never sits on top of the lesson.
+    const collapse = page.getByRole("button", { name: "Collapse navigator", exact: true });
+    const openBox = (await collapse.boundingBox())!;
+    // Use the keyboard: WebKit does not focus a clicked button.
+    await collapse.press("Enter");
+    const expand = page.getByRole("button", { name: "Expand navigator", exact: true });
+    await expect(expand).toBeFocused();
+    expect(await expand.boundingBox()).toEqual(openBox);
+    const card = await reader.locator("header").boundingBox();
+    expect(openBox.x + openBox.width).toBeLessThanOrEqual(card!.x);
+  }
+});
+
 test("Next and navigator remain reachable after touch-device viewport changes", async ({
   page,
   isMobile,

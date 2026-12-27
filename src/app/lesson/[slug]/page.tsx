@@ -278,7 +278,7 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
       >
         <div className="relative flex shrink-0 flex-col gap-6">
           <div className="space-y-6">
-            <header className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] p-5 shadow-[var(--shadow-card)] md:p-6">
+            <header className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] p-5 shadow-[var(--shadow-soft)] md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-[color:var(--ink-600)]">
                   <span className="rounded-full border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] px-2.5 py-0.5 text-[color:var(--ink-700)]">
@@ -301,7 +301,7 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
             </header>
 
             <LessonAnalytics key={lesson.slug} lessonSlug={lesson.slug} lessonTitle={lesson.title}>
-              <section className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] p-5 shadow-[var(--shadow-card)] md:p-6">
+              <section className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] p-5 shadow-[var(--shadow-soft)] md:p-6">
                 <Suspense fallback={<LessonContentLoading />}>
                   <LessonContentPanel contentPromise={contentPromise} />
                 </Suspense>
