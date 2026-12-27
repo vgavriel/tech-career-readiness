@@ -9,7 +9,8 @@
 ## Test pyramid and tooling
 
 - Unit tests (majority): Vitest + @testing-library/react + jsdom.
-- Integration tests: Vitest + MSW for HTTP stubs + Prisma against a test database.
+- Integration tests: Vitest + Prisma against a test database, with `fetch` stubbed or
+  lesson HTML mocked.
 - End-to-end tests: Playwright against a built Next.js server.
 
 ## Test environments and data
@@ -19,10 +20,8 @@
   - `APP_ENV=test`
   - `DATABASE_URL` pointing to the test database.
   - `NEXTAUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` as dummy values.
-- Migrate and seed once per test run; isolate tests with:
-  - transaction rollback per test, or
-  - truncate tables between tests, or
-  - a fresh database/schema per run.
+- Migrate and seed once per test run. Each integration test first deletes progress,
+  progress events, and users, and test files run one at a time.
 - Prefer fixtures and data builders over inline data to keep tests readable.
 
 ## Unit tests (fast, deterministic)
@@ -31,23 +30,23 @@ Target pure logic and UI rendering without hitting the DB or network.
 
 - `src/lib/*`: env validation helpers, slug resolution, progress calculations.
 - `src/components/*`: render states and interactions (e.g., signed-in vs signed-out header).
-- Content sanitization and caching logic once implemented.
+- Content extraction, sanitization, and caching logic.
+- Slug aliases: old lesson slugs resolve to the current slug, and unknown ones return 404.
 
 ## Integration tests (API + DB)
 
 Verify route handlers, DB access, and caching behavior with real data.
 
 - Lesson content route:
-  - fetch publishedUrl HTML via MSW fixture
+  - fetch publishedUrl HTML through a stubbed `fetch`
   - sanitize output
   - cache hit/miss behavior and TTL handling
 - Progress routes:
   - mark complete/incomplete
   - enforce unique `(userId, lessonId)`
   - merge guest progress on sign-in
-- Slug alias redirects:
-  - resolve canonical lesson/module slugs
-  - return 404 for missing slugs
+- Focus route:
+  - save, read, and clear a user's focus
 
 ## End-to-end tests (critical flows)
 
@@ -206,7 +205,7 @@ headings inside lesson content cannot make the title locator ambiguous.
 ## Flake prevention checklist
 
 - Do not hit real OAuth or external content URLs in tests.
-- Mock all network calls with MSW or Playwright routing.
+- Mock all network calls with Vitest mocks or Playwright routing.
 - Use `LESSON_CONTENT_MOCK_HTML` to bypass publishedUrl fetches in test runs.
 - Fix time with `TZ=UTC` and fake timers when needed.
 - Use role- and label-based queries instead of fragile selectors.
@@ -243,19 +242,16 @@ from browser-test failures.
 
 Use `KEEP_TEST_DB=1` to keep the container running after the command finishes.
 `npm run test:integration` expects `DATABASE_URL` to be set (CI uses this).
-If port `5434` is already in use, set `TEST_DB_PORT` to a free port.
+The test database uses port `5434`, or the first free port from `5435` to `5445` if that
+one is busy. If you set `TEST_DB_PORT` yourself, that port must be free.
 
 ## CI execution
 
 - See [Dependency updates](dependency-updates.md) for the auto-merge policy and the CI coverage required for development-tool majors.
-- `test:unit` on every PR.
+- `typecheck`, `lint`, and `test:coverage` (unit tests with coverage) on every PR.
 - `test:integration` on every PR.
 - `test:e2e` on every PR targeting main and every main push, with manual runs available.
-- `test:a11y` on every Renovate PR, on main, and through manual workflow dispatch.
-- Track coverage for `src/lib` and critical components; set realistic thresholds.
-
-## Rollout plan
-
-1. Add test tooling and a minimal smoke suite (unit + one e2e).
-2. Build out API + DB integration coverage.
-3. Expand e2e coverage to the full MVP flows.
+- `test:e2e:recruiting` after `test:e2e`, and `test:a11y:recruiting` after `test:a11y`.
+- `test:a11y` on every Renovate PR, on the automated ESLint upgrade PR, on main, and through manual workflow dispatch.
+- Unit coverage must stay at or above 90% of statements and lines, 75% of branches, and
+  95% of functions (`tooling/vitest.config.ts`).

@@ -6,7 +6,7 @@ Progress is tracked for both anonymous and authenticated users.
 
 - Anonymous progress lives in localStorage.
 - Authenticated progress is stored in the database.
-- On sign-in, guest progress can be merged into the user's account.
+- On sign-in, guest progress is merged into the user's account automatically.
 
 ## Why it exists
 
@@ -19,7 +19,8 @@ Progress is tracked for both anonymous and authenticated users.
 1. UI reads progress from the `ProgressProvider`.
 2. When unauthenticated, progress is read/written from localStorage.
 3. When authenticated, progress is read/written via `/api/progress`.
-4. If guest progress exists at sign-in, `/api/progress/merge` applies it.
+4. If guest progress exists at sign-in, the app sends it to `/api/progress/merge`
+   without asking. The browser's copy is cleared only after the merge succeeds.
 
 ## Where it lives (code)
 
@@ -37,7 +38,11 @@ Progress is tracked for both anonymous and authenticated users.
 ## Tradeoffs and constraints
 
 - Guest progress is per-browser and can be cleared by the user.
-- Merge is a one-time operation per sign-in session.
+- The merge is tried once per page load. If it fails, the guest copy stays in the
+  browser and the next page load tries again.
+- One merge accepts up to 200 lessons and 32 KB of JSON.
+- Merged lessons get the merge time as their completion time, because guest progress
+  doesn't record one.
 
 ## Related docs
 

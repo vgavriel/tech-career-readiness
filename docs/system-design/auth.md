@@ -15,20 +15,25 @@ There are two runtime modes:
 - Keeps the product public and low-friction while still offering persistent
   progress tracking for signed-in learners.
 - Avoids server-side session tables by using JWTs.
-- Supports "sign out everywhere" by invalidating tokens server-side.
+- Lets a maintainer invalidate all of a user's sessions from the server.
 
 ## Key design choices
 
 ### JWT sessions with server-side revocation
 
 JWTs are used for simplicity and performance. A `sessionVersion` field on the
-user record is copied into the JWT. If the JWT's version does not match the
-stored user version, the session is treated as invalid.
+user record is copied into the JWT at sign-in. If the JWT's version does not match
+the stored user version, the server treats the user as signed out.
 
-This enables:
+This allows immediate invalidation without session tables, for example after a
+suspected compromise. Nothing in the app changes `sessionVersion` today: a
+maintainer increments it in the database, and there is no "sign out everywhere"
+button. The app stores no passwords, because sign-in goes through Google.
 
-- Immediate session invalidation without session tables.
-- Rotation on password resets, admin actions, or suspected compromise.
+### User records
+
+The first request that looks up a signed-in user creates their `User` row, keyed by
+email.
 
 ### Environment-specific providers
 
@@ -38,7 +43,8 @@ This enables:
 ### Admin bootstrap in non-prod
 
 Admin access is granted in local/preview/test when the email is in
-`ADMIN_EMAILS`. This avoids seed-time admin setup during development.
+`ADMIN_EMAILS`. This avoids seed-time admin setup during development. In production
+only the `isAdmin` flag in the database counts. Admins can open `/admin/analytics`.
 
 ## Where it lives (code)
 
@@ -49,6 +55,8 @@ Admin access is granted in local/preview/test when the email is in
   [`src/app/api/auth/[...nextauth]/route.ts`](../../src/app/api/auth/%5B...nextauth%5D/route.ts)
 - Session type augmentation:
   [`src/types/next-auth.d.ts`](../../src/types/next-auth.d.ts)
+- Admin page:
+  [`src/app/admin/analytics/page.tsx`](../../src/app/admin/analytics/page.tsx)
 - Environment defaults:
   [`.env.example`](../../.env.example)
 

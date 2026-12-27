@@ -21,7 +21,10 @@ https://www.w3.org/WAI/WCAG21/Understanding/conformance
 
 ### Focus menu and picker
 
-The focus system allows learners to filter content by priority.
+The focus system allows learners to filter content by priority. A focus shows only
+its modules, in the usual course order. For signed-in users the choice is saved to
+their account. A guest's choice lasts until the page reloads. The header menu is
+hidden on the home page, which has its own picker.
 
 Where it lives:
 
@@ -29,6 +32,23 @@ Where it lives:
 - Focus picker: [`src/components/focus-picker.tsx`](../../src/components/focus-picker.tsx)
 - Focus state: [`src/components/focus-provider.tsx`](../../src/components/focus-provider.tsx)
 - Focus options: [`src/lib/focus-options.ts`](../../src/lib/focus-options.ts)
+
+### Lesson reader layout
+
+The lesson page has a module navigator beside the lesson content. Both are cards
+placed directly on the page background.
+
+- On wide screens the navigator takes 20–34% of the width and can be resized by mouse
+  or keyboard. A button in its title row collapses it.
+- At 960px and below, the navigator opens as an overlay from an "Open navigator"
+  button. While closed it is hidden and can't receive focus.
+- The lesson content and the Next button scroll together inside the reader.
+
+Where it lives:
+
+- Layout: [`src/components/navigator-layout.tsx`](../../src/components/navigator-layout.tsx)
+- Navigator: [`src/components/lesson-navigator.tsx`](../../src/components/lesson-navigator.tsx)
+- Browser coverage: [`e2e/lesson-layout.spec.ts`](../../e2e/lesson-layout.spec.ts)
 
 ### Lesson heading hierarchy
 
@@ -51,7 +71,8 @@ IDs and levels remain intact for accessibility and saved lesson links.
 
 ### Responsive lesson tables
 
-Lesson content includes tables that are reflowed into stacked cards on mobile.
+Lesson content includes tables that are reflowed into stacked cards at 640px and
+below.
 
 Where it lives:
 
@@ -59,8 +80,9 @@ Where it lives:
 
 ### Header navigation
 
-The header adapts to mobile and tablet layouts while keeping sign-in and
-privacy links visible.
+From 1280px wide, the header shows every link, including Privacy and sign-in. Below
+that, the site title, theme button, and Menu button stay visible and everything else
+moves into the menu.
 
 Where it lives:
 
@@ -76,8 +98,8 @@ request is involved. Other tabs in the same browser respond to storage changes.
 When storage is blocked, switching still works for the current visit.
 
 The root layout applies the stored theme before first paint using a small static
-script. The proxy permits its exact SHA-256 hash under the existing CSP, keeping
-the root layout static without allowing arbitrary inline scripts. Shared CSS
+script. The proxy permits its exact SHA-256 hash under the existing CSP, so the
+script needs no nonce and arbitrary inline scripts stay blocked. Shared CSS
 variables style both themes, including native controls and focus indicators.
 The button waits for hydration before becoming interactive. Header sign-in and
 sign-out actions also wait for auth-provider readiness so early clicks are not

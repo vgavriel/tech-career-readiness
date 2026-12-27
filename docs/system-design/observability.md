@@ -14,12 +14,14 @@ sensitive data.
 
 ## Logging and request IDs
 
-Each server request can be tagged with a request ID for traceability.
+The request proxy gives every page and API request an `x-request-id`, or keeps the one
+it arrived with, and returns it on the response.
 
 Where it lives:
 
 - Logger implementation: [`src/lib/logger.ts`](../../src/lib/logger.ts)
 - Log constants: [`src/lib/log-constants.ts`](../../src/lib/log-constants.ts)
+- Request proxy: [`src/proxy.ts`](../../src/proxy.ts)
 - Request ID resolution: [`src/lib/request-id.ts`](../../src/lib/request-id.ts)
 
 ## Client error ingestion
@@ -33,8 +35,16 @@ Where it lives:
 - Server route: [`src/app/api/client-error/route.ts`](../../src/app/api/client-error/route.ts)
 - Scrubber: [`src/lib/client-error-scrub.ts`](../../src/lib/client-error-scrub.ts)
 
+## Usage analytics
+
+Vercel Analytics and Speed Insights record page views and performance in preview and
+production. Google Analytics 4 records lesson views, link clicks, and completions in
+production only. The [Observability reference](../observability.md) lists the events
+and settings.
+
 ## Related docs
 
+- [Observability reference](../observability.md)
 - [Security](./security.md)
 - [Testing strategy](./testing.md)
 - [Observability plan](../observability-plan.md)

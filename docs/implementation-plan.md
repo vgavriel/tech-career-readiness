@@ -18,7 +18,7 @@ Source of truth for modules, focuses, progress categories, and gamification:
 - Google Sign-In for saving progress state
 - Guest progress stored in localStorage with merge into account on sign-in
 - Curriculum structure: Modules ➜ Lessons
-- Landing quick picker to route to urgency focuses (plus an always-available “Explore roles” entry)
+- Landing quick picker to route to urgency focuses (plus an “Explore Tech Roles” link in the header)
 - Core progress tracking plus a separate “extra credit” progress category
 - Role Library shows all roles with optional deep dives
 - Lesson reading view with in-app rendering of Google Doc content from published URLs (no iframes)
@@ -30,8 +30,8 @@ Source of truth for modules, focuses, progress categories, and gamification:
 
 - Quizzes, grading, certificates
 - Discussion boards
-- Admin dashboards
-- Complex analytics
+- Admin dashboards beyond the single `/admin/analytics` page added in Phase 9
+- Complex analytics (Google Analytics was added after launch, in Phase 25)
 - Multi-role permissions (beyond a simple admin flag if ever needed)
 - Embedding Google Docs via iframe
 
@@ -42,6 +42,7 @@ Source of truth for modules, focuses, progress categories, and gamification:
 - Postgres (Neon)
 - Prisma ORM
 - TailwindCSS
+- Upstash Redis (rate limiting and shared lesson cache)
 - Vercel hosting
 
 ## High-level architecture
@@ -51,7 +52,7 @@ Source of truth for modules, focuses, progress categories, and gamification:
 - Store each lesson’s published Google Doc URL in the database.
 - Server-side route fetches HTML from the published URL.
 - Sanitize HTML to prevent unsafe markup.
-- Cache sanitized HTML for a short TTL (30–120 minutes).
+- Cache sanitized HTML for one hour.
 - Client renders sanitized HTML inside the lesson layout.
 
 ### Auth strategy
@@ -73,7 +74,7 @@ Source of truth for modules, focuses, progress categories, and gamification:
 
 1. User clicks “Sign in with Google.”
 2. User returns to any lesson (navigator stays visible).
-3. If guest progress exists, prompt to merge and apply it to the user account.
+3. If guest progress exists, it is merged into the user account automatically.
 4. User marks lessons complete or incomplete.
 5. Progress persists across sessions.
 6. User clicks “Continue” to jump to the next incomplete lesson.
@@ -91,7 +92,7 @@ Source of truth for modules, focuses, progress categories, and gamification:
 - Title and short description
 - CTA: “Start the course”
 - CTA: “Sign in to save progress”
-- Quick picker for urgency focuses + “Explore roles” entry
+- Quick picker for urgency focuses
 - Optional: small “How this course works” block
 
 2. `/lesson/[lessonSlugOrId]` (Lesson detail)
@@ -110,10 +111,21 @@ Source of truth for modules, focuses, progress categories, and gamification:
 
 - Redirects to the first lesson (navigator handles browsing)
 
-5. `/account` (Optional, can be minimal)
+5. `/roles` (Role Library)
 
-- User profile basics
-- Sign out
+- All role deep dives with completion status
+
+6. `/privacy` (Privacy policy)
+
+7. `/admin/analytics` (Admins only)
+
+- Progress and completion statistics
+
+8. `/badges` (Legacy redirect)
+
+- Redirects to `/gold-stars`
+
+There is no account page. Signing in and out happens in the header.
 
 ## Data model (Prisma)
 
@@ -126,6 +138,7 @@ Source of truth for modules, focuses, progress categories, and gamification:
   - image
   - focusKey (nullable string, current focus selection)
   - isAdmin
+  - sessionVersion (int, for revoking sessions)
   - createdAt
 
 - Module
@@ -142,7 +155,7 @@ Source of truth for modules, focuses, progress categories, and gamification:
   - slug (unique, stable + user-facing)
   - order (int)
   - publishedUrl (string)
-  - googleDocId (string, optional)
+  - googleDocId (string, optional, unique)
   - estimatedMinutes (int, optional)
   - objectivesMarkdown (string, optional)
   - isArchived (boolean, default false)
@@ -180,7 +193,7 @@ Source of truth for modules, focuses, progress categories, and gamification:
 - Use a seed script to populate:
   - 9 modules aligned to `docs/curriculum-plan.md`
   - Lessons per module for core + extra credit content
-  - Placeholder `publishedUrl` values until real Google Doc URLs are ready
+  - Published Google Doc URLs for every lesson
 - Seed should be idempotent (use upsert where possible).
 - Seed should use stable module keys as identity and insert lesson slug aliases on slug changes.
 
@@ -189,12 +202,12 @@ Source of truth for modules, focuses, progress categories, and gamification:
 - Configure Google OAuth with Auth.js (NextAuth).
 - When logged out: show “Sign in to save progress.”
 - When logged in: show checkmarks, completion toggles, and “Continue” UI.
-- When logging in with guest progress: prompt to merge local progress into the account.
+- When logging in with guest progress: merge local progress into the account automatically.
 
 ## Caching + sanitization
 
-- Cache sanitized HTML by lessonId with a TTL (30–120 minutes).
-- Provide a dev-only cache bypass (query param).
+- Cache sanitized HTML by lessonId with a one-hour TTL.
+- Provide a local-only cache bypass (`bypassCache=1` on `/api/lesson-content`).
 - Use a sanitizer library compatible with Node to strip scripts/unsafe attributes.
 
 ## Incremental implementation steps (checklist)
@@ -384,10 +397,11 @@ Source of truth for modules, focuses, progress categories, and gamification:
 
 ### Phase 17 — Deployment
 
-- [ ] Deploy to Vercel
-- [ ] Configure env vars
+- [x] Deploy to Vercel (https://tech-career-readiness.vercel.app)
+- [x] Configure env vars
 - [ ] Smoke-test public browsing, auth, progress, and continue flow
 - [x] Add automated date-based deploy versions for each main merge
+- [ ] Make the production deployment report its version (on December 27, 2026, `/api/version` and `X-App-Version` returned `dev`)
 - [x] Pre-production cleanup: simplify seed logic
 - [ ] Pre-production cleanup: run fresh migration/seed against a reset preview DB
 
@@ -411,7 +425,7 @@ Source of truth for modules, focuses, progress categories, and gamification:
 - [x] Add `SECURITY.md` with private vulnerability reporting guidance
 - [x] Add CodeQL code scanning workflow for TypeScript
 - [x] Add dependency review workflow with license guardrails
-- [x] Add Dependabot config for npm and GitHub Actions
+- [x] Add Dependabot config for npm and GitHub Actions (later replaced by Renovate; see Phase 19)
 - [x] Document repo security expectations (MFA, least privilege, secret scanning)
 
 ### Phase 21 — Codex learning artifacts (student playbook)
@@ -426,8 +440,8 @@ Source of truth for modules, focuses, progress categories, and gamification:
 - [x] Add a scheduled npm 12 compatibility probe that opens an upgrade PR when the blocker clears
 - [x] Keep intentional ESLint and TypeScript major ceilings paired with scheduled compatibility probes
 - [x] Hold Prisma below 8 in Renovate until the app is migrated to the Prisma 8 ORM and CLI
-- [x] Align declared Node.js types and runtime support on the active Node.js 24 LTS line
-- [x] Align local and CI PostgreSQL on version 18 and enable Docker Compose update monitoring
+- [x] Align declared Node.js types and runtime support on one Node.js line (24 at the time, now 26)
+- [x] Align local and CI PostgreSQL on one version (18 at the time, now 19) and enable Docker Compose update monitoring
 
 ### Phase 23 — Targeted repository email notifications
 
@@ -454,7 +468,16 @@ Source of truth for modules, focuses, progress categories, and gamification:
 - [x] Before launch: add `site_name` comparisons to the property's existing library reports, send `site_name` from the library too, and register the custom dimensions
 - [x] After launch: confirm events in GA4 Realtime and in the production site's requests to GA4 (launched October 28, 2026)
 
+### Phase 26 — Documentation refresh
+
+- [x] Check every project document against the code, CI, and repository settings (December 2026)
+- [x] Add a full environment variable reference to `docs/environments.md`
+- [x] Bring `CHANGELOG.md` up to date with releases since 1.1.0
+
 ## Environment variables
+
+[Environments](environments.md#environment-variables) lists the app's
+variables and their defaults. The core ones are:
 
 - APP_ENV (local, preview, production, test)
 - DATABASE_URL
@@ -462,6 +485,8 @@ Source of truth for modules, focuses, progress categories, and gamification:
 - NEXTAUTH_SECRET
 - GOOGLE_CLIENT_ID
 - GOOGLE_CLIENT_SECRET
+- UPSTASH_REDIS_REST_URL
+- UPSTASH_REDIS_REST_TOKEN
 - NEXT_PUBLIC_APP_VERSION (optional override; normally computed during build)
 - GOOGLE_ANALYTICS_ENABLED (optional; `false` turns Google Analytics off in production)
 
@@ -472,7 +497,7 @@ Source of truth for modules, focuses, progress categories, and gamification:
 ## Acceptance criteria
 
 - Any visitor can browse lessons via the navigator (and `/roadmap` redirects to the first lesson).
-- Guests can track lesson completion locally and optionally merge on sign-in.
+- Guests can track lesson completion locally, and it merges into their account on sign-in.
 - Lesson content loads from publishedUrl and renders in-app without iframe.
 - A user can sign in with Google and save lesson completion state.
 - Completion state persists across sessions.

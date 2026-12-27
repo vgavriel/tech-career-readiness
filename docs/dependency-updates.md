@@ -29,7 +29,7 @@ version bump. It has no compatibility probe: remove the ceiling as part of that
 migration. Prisma 7 patch and minor updates continue to auto-merge.
 
 Eligible updates use GitHub's PR auto-merge. The Main Branch Protection ruleset
-requires an up-to-date branch and all seven existing checks: `unit`, `integration`,
+requires an up-to-date branch and all seven checks: `unit`, `integration`,
 `dependency-review`, `Analyze`, `CodeQL`, `a11y`, and `e2e`. Renovate's bypass applies
 only to the separate review requirement; it cannot bypass those checks. The
 accessibility and browser workflows run on Renovate PRs.
@@ -38,7 +38,3 @@ accessibility and browser workflows run on Renovate PRs.
 at the project's declared Pa11y range, and a unit test verifies that both resolve
 to the same installed module. This makes a direct Pa11y major upgrade run in the
 accessibility audit instead of silently continuing to use an older nested copy.
-
-The policy takes effect after the configuration PR merges into `main` and
-Renovate next processes the repository. Existing eligible PRs must rebase and pass
-the required checks before they can merge.

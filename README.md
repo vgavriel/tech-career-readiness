@@ -16,6 +16,7 @@ Each document explains **what a system does**, **why it exists**, and
 
 - [System design guide](docs/system-design/README.md)
 - [Architecture overview](docs/architecture.md)
+- [Environments and environment variables](docs/environments.md)
 - [Implementation plan](docs/implementation-plan.md)
 - [OpenAI Codex playbook (prompts + checkpoints)](docs/codex-playbook/README.md)
 
@@ -35,7 +36,20 @@ These docs are intentionally thorough and cross-linked:
 - [Operations, environments, and tooling](docs/system-design/operations.md)
 - [Privacy and licensing](docs/system-design/privacy-legal.md)
 
+## Project reference
+
+- [Engineering standards](docs/engineering-standards.md)
+- [Testing strategy (coverage and CI details)](docs/testing-strategy.md)
+- [Dependency updates (Renovate policy)](docs/dependency-updates.md)
+- [Curriculum plan](docs/curriculum-plan.md)
+- [Changelog](CHANGELOG.md)
+- [Security policy](SECURITY.md)
+- [Guide for coding agents](AGENTS.md)
+
 ## Quickstart
+
+You need Node.js 26, npm 11.9 or newer (but below 12), and Docker for the local
+database and tests. `package.json` lists the supported versions under `engines`.
 
 ### Local (recommended)
 
@@ -45,7 +59,9 @@ npm run dev:local
 ```
 
 This uses a tmpfs-backed Postgres container, dev credentials auth, and no-op
-rate limiting. It will create `.env.local` from `.env.example` if needed.
+rate limiting. It will create `.env.local` from `.env.example` if needed. The app
+runs at `http://localhost:3000`. Lesson pages still load their content from
+published Google Docs, so they need an internet connection.
 
 ### Preview-like (real services)
 
@@ -53,6 +69,7 @@ rate limiting. It will create `.env.local` from `.env.example` if needed.
 npm install
 npm run env:preview
 # fill in .env.preview
+npm run dev:preview:setup # migrate and seed the preview database
 npm run dev:preview
 ```
 
@@ -69,9 +86,13 @@ See [Environments](docs/environments.md) for the full workflow.
 Additional configuration:
 
 - `ADMIN_EMAILS` (comma-separated) to bootstrap admin access in local/preview/test.
-- `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` for rate limiting.
+- `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` for rate limiting and the
+  shared lesson cache. Required in preview and production.
 - `MAX_JSON_BODY_BYTES` (optional) for JSON payload limits.
 - `GOOGLE_ANALYTICS_ENABLED=false` (optional) turns Google Analytics off in production.
+
+The [full list](docs/environments.md#environment-variables) covers all of the
+app's variables and their defaults.
 
 ## Analytics
 
@@ -85,7 +106,16 @@ launch checklist.
 
 ## Testing
 
-See [Testing Strategy](docs/system-design/testing.md) for the full plan.
+See [Testing strategy](docs/testing-strategy.md) for the full plan, and
+[Testing strategy and tooling](docs/system-design/testing.md) for the overview.
+
+Fast checks, no Docker needed:
+
+```bash
+npm run typecheck
+npm run lint
+npm run test:unit
+```
 
 Local unit + integration + E2E quickstart (requires Docker):
 
@@ -93,4 +123,5 @@ Local unit + integration + E2E quickstart (requires Docker):
 npm run test:all:local
 ```
 
-If port `5434` is already in use, set `TEST_DB_PORT` to a free port.
+The test database uses port `5434`, or the first free port from `5435` to `5445` if
+that one is busy. Set `TEST_DB_PORT` to choose a port yourself.

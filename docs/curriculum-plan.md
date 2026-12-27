@@ -15,24 +15,30 @@
 
 ## Entry points
 
-- Quick picker on landing plus an always-visible "Explore roles" entry.
-- Picker options (routes to curated ordering of core lessons):
-  - Just starting / exploring
-  - Applying soon (1-2 weeks)
+- Quick picker on landing plus an "Explore Tech Roles" link in the header, which opens
+  the Role Library (`/roles`). On narrower screens the link is in the header menu.
+- Picker options (each filters the course to the modules that matter most):
+  - Just starting
+  - Applying soon
   - Interviewing soon
-  - Offer in hand / internship prep
+  - Offer in hand
 
 ## Curriculum structure
 
 Note: Core lessons count toward progress. Extra credit lessons are optional and tracked separately.
 
-### Module 0: Start here
+The course has 9 modules and 46 lessons: 20 core and 26 extra credit, 23 of which are
+role deep dives. Module numbers match the ones shown in the app. The seeded data in
+`prisma/seed.js` sets titles and order, and `src/lib/lesson-classification.ts` marks
+lessons as core, extra credit, or a role deep dive.
+
+### Module 1: Start Here
 
 - [Core] Start to Finish: The Roadmap to a Tech Internship or Job
 - [Core] Tech Recruiting Timeline
 - [Extra] 3 Short Stories to Illustrate the Tech Career Exploration Journey at Brown University
 
-### Module 1: Explore roles (Role Library)
+### Module 2: Explore Roles (Role Library)
 
 - [Core] Explore Various Technology Jobs and Fields
 - [Core] Popular Tech Roles
@@ -63,11 +69,11 @@ Note: Core lessons count toward progress. Extra credit lessons are optional and 
   - Learn about UI/UX Design
   - Learn about Web Development
 
-### Module 2: Build experience
+### Module 3: Build Experience
 
 - [Core] Build Experience to Get Tech Internships and New-Grad Jobs
 
-### Module 3: Find opportunities + networking
+### Module 4: Find Opportunities & Network
 
 - [Core] Tech Internship and Job Boards
 - [Core] Informational Interviewing & Networking Tipsheet for Tech
@@ -77,11 +83,11 @@ Note: Core lessons count toward progress. Extra credit lessons are optional and 
   - Spreadsheet to track Tech Job/Internship Applications
   - Spreadsheet to track Networking and Informational Interviews
 
-### Module 4: Research companies
+### Module 5: Research Companies
 
 - [Core] Researching Tech Companies and Understanding Core Values
 
-### Module 5: Applications
+### Module 6: Applications
 
 - [Core] Craft Winning Tech Job and Internship Applications
 - [Core] Tech Resume Example with Annotations
@@ -90,7 +96,7 @@ Note: Core lessons count toward progress. Extra credit lessons are optional and 
   - Resume tipsheet and template (linked from docs)
   - Cover letter tipsheet and samples (linked from docs)
 
-### Module 6: Interviews
+### Module 7: Interviews
 
 - [Core] Ace the Tech Interview: Your Ultimate Prep Timeline
 - [Core] Ace the Tech Interview: Solve Coding Challenges with Confidence
@@ -98,40 +104,27 @@ Note: Core lessons count toward progress. Extra credit lessons are optional and 
 - [Extra] External-only link (not a lesson):
   - Ace the Tech Interview: Send Thank You Notes
 
-### Module 7: Offers
+### Module 8: Offers
 
 - [Core] Tech Job Offer Evaluation and Negotiation
 - [Core] Tech Job Offer Evaluation and Negotiation Checklist
 
-### Module 8: Internship success (post-offer)
+### Module 9: Internship Success (post-offer)
 
 - [Extra] Tech Internship Success Handbook
 - [Extra] Tech Internship Success Checklist
 
 ## Focuses (quick picker output)
 
-Each focus is a curated ordering of core lessons, not a separate curriculum.
+Each focus shows a subset of the modules, in the usual course order. It is not a
+separate curriculum. The mapping lives in `src/lib/focus-order.ts`.
 
-- Just starting / exploring
-  - Modules 0, 1, 2 in full
-  - Then Modules 3, 4, 5
-
-- Applying soon (1-2 weeks)
-  - Module 0 (Roadmap + Timeline)
-  - Module 3 (Job boards + networking)
-  - Module 5 (Applications)
-  - Module 4 (Research companies)
-  - Module 6 (Interview prep)
-
-- Interviewing soon
-  - Module 0 (Roadmap + Timeline)
-  - Module 6 (Interview prep)
-  - Module 4 (Research companies)
-  - Module 5 (Applications refreshers)
-
-- Offer in hand / internship prep
-  - Module 7 (Offers)
-  - Module 8 (Internship success)
+| Focus             | Modules shown                                                                                                           |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Just starting     | 1 Start Here, 2 Explore Roles, 3 Build Experience, 4 Find Opportunities & Network, 5 Research Companies, 6 Applications |
+| Applying soon     | 1 Start Here, 4 Find Opportunities & Network, 5 Research Companies, 6 Applications, 7 Interviews                        |
+| Interviewing soon | 1 Start Here, 5 Research Companies, 6 Applications, 7 Interviews                                                        |
+| Offer in hand     | 8 Offers, 9 Internship Success                                                                                          |
 
 ## Progress model
 
@@ -142,21 +135,21 @@ Each focus is a curated ordering of core lessons, not a separate curriculum.
 ## Focus UX rules (tracked)
 
 - Focus progress shows focus completion alongside overall core progress to avoid misleading percentages.
-- Continue behavior uses focus order when a focus is selected, otherwise uses global core order.
+- Continue behavior uses the next incomplete lesson within the focus when one is selected, otherwise the next one in the whole course.
 - Core/extra credit and role-deep-dive flags are a source-of-truth mapping for progress and gold stars.
 
 ## Gamification (no streaks)
 
 Use lesson completion events to award lightweight gold stars:
 
-- Pathfinder: complete Module 0 (Start here)
-- Explorer: complete Module 1 core + any 3 role deep dives
-- Connector: complete Module 3
-- Applicant: complete Module 5
-- Interview Ready: complete Module 6
-- Offer Confident: complete Module 7
-- Internship Ready: complete Module 8 (extra credit)
-- Extra Credit Collector: complete 50% of extra credit lessons
+- Pathfinder: complete the Module 1 core lessons (Start Here)
+- Explorer: complete the Module 2 core lessons + any 3 role deep dives
+- Connector: complete the Module 4 core lessons
+- Applicant: complete the Module 6 core lessons
+- Interview Ready: complete the Module 7 core lessons
+- Offer Confident: complete the Module 8 core lessons
+- Internship Ready: complete Module 9 (all extra credit)
+- Extra Credit Collector: complete at least 50% of extra credit lessons
 
 ## Short-attention UX layer (future, no doc edits)
 
@@ -177,5 +170,8 @@ Use lesson completion events to award lightweight gold stars:
 - Success-metric suggestions aligned to lesson content and assessments.
 - Action cards surfaced outside of doc content.
 - Word count and readability optimization pass (when doc edits are allowed).
+
+Done:
+
 - Focus-aware progress messaging + continue behavior rules.
 - Lesson classification mapping for core/extra credit + role deep dives to support gold stars.

@@ -18,16 +18,49 @@ rate-limit abuse, and leaking sensitive data in logs.
 State-changing routes enforce:
 
 - JSON-only content type
-- Origin/Referer allowlist
+- Origin/Referer allowlist: the request's own origin, `NEXTAUTH_URL`,
+  `NEXT_PUBLIC_SITE_URL`, and `VERCEL_URL`
 
 Where it lives:
 
 - [`src/lib/request-guard.ts`](../../src/lib/request-guard.ts)
 
+### Request validation
+
+API routes limit the size of JSON bodies (16 KB by default) and validate them with
+Zod before using them.
+
+Where it lives:
+
+- [`src/lib/api-helpers.ts`](../../src/lib/api-helpers.ts)
+
+### Content Security Policy and headers
+
+Each HTML response gets a Content Security Policy with a fresh nonce, so only the
+app's own scripts and the Google tag can run. Other security headers are set for all
+routes. See the [app shell architecture](../architecture.md) for why pages render per
+request.
+
+Where it lives:
+
+- CSP: [`src/proxy.ts`](../../src/proxy.ts)
+- Other headers: [`next.config.ts`](../../next.config.ts)
+
 ### Rate limiting
 
 Upstash rate limiting is enabled in preview/production with per-bucket limits.
-Anonymous requests use IP-based keys; if IP is missing, a warning is logged.
+Signed-in requests are counted per user and anonymous requests per IP address; if the
+IP is missing, a warning is logged.
+
+| Bucket          | Requests per minute |
+| --------------- | ------------------- |
+| Client errors   | 30                  |
+| Focus reads     | 60                  |
+| Focus writes    | 30                  |
+| Progress reads  | 60                  |
+| Progress writes | 30                  |
+| Progress merges | 10                  |
+| Lesson content  | 30                  |
 
 Where it lives:
 
@@ -62,8 +95,9 @@ Where it lives:
 
 ### Session revocation
 
-JWTs include a server-side `sessionVersion`, enabling "sign out everywhere"
-without session tables.
+JWTs carry the user's `sessionVersion`. Incrementing the stored value signs that user
+out everywhere without session tables. This is a manual database change; the app has
+no button for it.
 
 Where it lives:
 

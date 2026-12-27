@@ -19,18 +19,23 @@ Common fields:
 - `durationMs`: elapsed milliseconds for the server handler.
 - `status`: HTTP status code when applicable.
 - `cache`: "hit" or "miss" for lesson-content fetches.
-- `action`, `provider`, `method`, `userId`: contextual fields for auth/progress logs.
+- `action`, `provider`, `method`, `userId`, `reason`: contextual fields for auth/progress logs.
 
 ### Redaction defaults
 
-The logger redacts values for keys that commonly contain secrets or PII
-(e.g., email, tokens, secrets, passwords, cookies, authorization headers).
+The logger replaces the values of these keys, ignoring case:
+
+- `authorization`, `cookie`, `set-cookie`, `email`, `name`, `image`, and `avatar`.
+- Any key that contains `token`, `secret`, or `password`.
+
+Redaction goes by key, so don't put personal data in the message or in other fields.
 
 ### Configuration
 
 - `LOG_LEVEL`: debug/info/warn/error. Default: debug (local), warn (test), info (preview/prod).
 - `LOG_SAMPLE_RATE`: 0-1 float; applies to debug/info logs only. Warn/error always log.
-- `NEXT_PUBLIC_ANALYTICS_ENABLED`: true/false; controls client pageview telemetry.
+- `NEXT_PUBLIC_ANALYTICS_ENABLED`: true/false; controls Vercel page view and performance telemetry.
+- `GOOGLE_ANALYTICS_ENABLED`: `false` turns Google Analytics off in production.
 
 ## Client pageview telemetry
 
@@ -60,8 +65,9 @@ visits and clicks before then would be lost.
 lesson completions, focus and theme changes, and sign-ins. GA4 ties these to a
 random id in a first-party cookie, so they form a pseudonymous history per
 browser, not per account: no names, emails, or account ids are sent. Email
-addresses are removed from link URLs and link text, and phone numbers from
-`tel:` links. Google signals and ad personalization are off. The site has no
+addresses are removed from link URLs and link text. Phone numbers are removed from
+`tel:` links, and numbers with seven or more digits from link text (year ranges are
+kept). Google signals and ad personalization are off. The site has no
 consent banner. Visitors in the EEA, UK, and Switzerland get consent mode
 defaults of `denied`, so GA4 sets no cookies for them; it still sends
 cookieless pings, which barely appear in reports.
@@ -83,6 +89,10 @@ cookieless pings, which barely appear in reports.
 
 GA4 also records its own `click` event (enhanced measurement) for every
 outbound link, on both sites; don't add it to `external_link_click`.
+
+`nav_element` is `lesson_navigator`, `next_core_lesson`, or `back_to_course`. Each
+event is also dispatched in the page as a `tcr:analytics` DOM event, which the
+tests listen for.
 
 **Reading the numbers.**
 
