@@ -36,7 +36,10 @@ const GRID_TEMPLATE_BY_WIDTH: Record<(typeof WIDTH_STEPS)[number], string> = {
   32: "grid-cols-[32%_12px_minmax(0,1fr)]",
   34: "grid-cols-[34%_12px_minmax(0,1fr)]",
 };
-const COLLAPSED_GRID_CLASS = "grid-cols-[0px_12px_minmax(0,1fr)]";
+/**
+ * The collapsed rail is just wide enough for the toggle, so it never covers the lesson.
+ */
+const COLLAPSED_GRID_CLASS = "grid-cols-[28px_12px_minmax(0,1fr)]";
 /**
  * Grace period before showing the navigation overlay.
  *
@@ -68,7 +71,11 @@ const isSamePendingLessonNavigation = (
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /**
- * Layout shell that hosts the lesson navigator and main content panel.
+ * Layout shell that hosts the lesson navigator and main content.
+ *
+ * @remarks
+ * Both columns are plain scroll areas, so their cards sit directly on the page
+ * background. Only the mobile navigator overlay draws a panel of its own.
  */
 export default function NavigatorLayout({
   navigator,
@@ -295,7 +302,7 @@ export default function NavigatorLayout({
 
       const mainRect = main.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
-      // Leave breathing room below the reader's border/rounded clipping edge.
+      // Leave breathing room below the reader's clipping edge.
       const nextTop = Math.max(0, targetRect.top - mainRect.top + main.scrollTop - 16);
       main.scrollTo({ top: nextTop, behavior });
 
@@ -530,13 +537,13 @@ export default function NavigatorLayout({
   return (
     <div
       ref={containerRef}
-      className={`page-content relative mx-auto grid h-full min-h-0 w-full max-w-[1400px] grid-rows-[minmax(0,1fr)] items-start gap-0 px-2 py-4 sm:px-3 md:px-6 md:py-6 ${gridClass}`}
+      className={`page-content relative mx-auto grid h-full min-h-0 w-full max-w-[1400px] grid-rows-[minmax(0,1fr)] items-start gap-0 px-2 sm:px-3 md:px-6 ${gridClass}`}
     >
       {isMobile && isCollapsed ? (
         <button
           type="button"
           onClick={() => setIsCollapsed(false)}
-          className="absolute left-2 top-4 z-30 flex h-8 w-8 items-center justify-center rounded-full border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] text-[color:var(--ink-700)] shadow-[var(--shadow-soft)] transition hover:border-[color:var(--ink-900)]"
+          className="absolute left-0 top-4 z-30 flex h-10 w-6 items-center justify-center rounded-r-full border border-l-0 border-[color:var(--line-soft)] bg-[color:var(--wash-0)] text-[color:var(--ink-700)] shadow-[var(--shadow-soft)] transition hover:border-[color:var(--ink-900)]"
           aria-label="Open navigator"
           aria-controls="lesson-navigator"
         >
@@ -560,13 +567,44 @@ export default function NavigatorLayout({
           className="absolute inset-0 z-20 bg-[color:var(--scrim)]/20"
         />
       ) : null}
+      {!isMobile ? (
+        // Outside the aside, which is inert when collapsed, so the toggle keeps both its
+        // position and keyboard focus. The navigator's title row leaves room for it.
+        <button
+          type="button"
+          onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+          className="absolute left-3.5 top-4 z-40 flex h-10 w-10 items-center justify-center rounded-xl text-[color:var(--ink-700)] transition-colors hover:bg-[color:var(--wash-200)] hover:text-[color:var(--ink-900)]"
+          aria-label={isCollapsed ? "Expand navigator" : "Collapse navigator"}
+          aria-controls="lesson-navigator"
+          title={isCollapsed ? "Show curriculum" : "Hide curriculum"}
+        >
+          <svg
+            aria-hidden="true"
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.75}
+          >
+            {!isCollapsed ? (
+              <path
+                d="M9 4H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3z"
+                fill="currentColor"
+                opacity={0.2}
+              />
+            ) : null}
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="M9 4v16" />
+          </svg>
+        </button>
+      ) : null}
       <aside
         id="lesson-navigator"
         aria-label="Lesson navigator"
         onClickCapture={handleNavigatorClick}
-        className={`min-h-0 overflow-hidden rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-card)] ${
+        className={`min-h-0 overflow-hidden ${
           isMobile
-            ? `absolute inset-y-0 left-0 z-30 h-full w-[min(92vw,360px)] transform transition-transform duration-200 ${
+            ? `absolute inset-y-0 left-0 z-30 h-full w-[min(92vw,360px)] transform rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-card)] transition-transform duration-200 ${
                 isCollapsed ? "-translate-x-full invisible pointer-events-none" : "translate-x-0"
               }`
             : `h-full transition-[width] duration-200 ${
@@ -601,13 +639,15 @@ export default function NavigatorLayout({
               </button>
             </div>
           ) : null}
-          {navigator}
+          <div className={`min-h-0 flex-1 ${isMobile ? "px-4 pb-4 pt-5" : "pb-6 pr-1 pt-4"}`}>
+            {navigator}
+          </div>
         </div>
       </aside>
 
       {!isMobile ? (
         <div
-          className={`relative z-40 flex h-full min-h-0 items-center justify-center touch-none ${
+          className={`group relative z-40 flex h-full min-h-0 items-center justify-center touch-none ${
             isDragging ? "cursor-col-resize" : "cursor-ew-resize"
           }`}
           onPointerDown={handlePointerDown}
@@ -623,28 +663,11 @@ export default function NavigatorLayout({
           }
           onKeyDown={handleResizeKeyDown}
         >
-          <div className="absolute inset-y-6 left-1/2 w-px -translate-x-1/2 bg-[color:var(--line-soft)]" />
-          <button
-            type="button"
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={(event) => {
-              event.stopPropagation();
-              setIsCollapsed((collapsed) => !collapsed);
-            }}
-            className="absolute top-6 flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] text-[color:var(--ink-700)] shadow-[var(--shadow-soft)] transition hover:border-[color:var(--ink-900)]"
-            aria-label={isCollapsed ? "Expand navigator" : "Collapse navigator"}
-          >
-            <svg
-              aria-hidden="true"
-              className={`h-3.5 w-3.5 transition ${isCollapsed ? "rotate-180" : ""}`}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 6l-6 6 6 6" />
-            </svg>
-          </button>
+          <div
+            className={`absolute inset-y-6 left-1/2 w-px -translate-x-1/2 bg-[color:var(--line-strong)] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 ${
+              isDragging ? "opacity-100" : "opacity-0"
+            }`}
+          />
         </div>
       ) : null}
 
@@ -654,12 +677,20 @@ export default function NavigatorLayout({
         ref={mainRef}
         onClickCapture={handleMainClick}
         aria-busy={isLessonNavigationPending}
-        className="scroll-panel relative flex h-full min-h-0 min-w-0 flex-col gap-6 overflow-y-auto overscroll-y-contain rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--surface)] px-2.5 pb-2.5 pt-6 shadow-[var(--shadow-card)] sm:px-4 sm:pb-4 md:px-7 md:pb-8 md:pt-8"
+        className={`scroll-panel relative -mr-2 flex h-full min-h-0 min-w-0 flex-col gap-6 overflow-y-auto overscroll-y-contain pb-4 pr-2 pt-4 sm:-mr-3 sm:pr-3 md:-mr-6 md:pb-6 md:pr-6 md:pt-6 ${
+          isMobile ? "-ml-2 pl-2 sm:-ml-3 sm:pl-3 md:-ml-6 md:pl-6" : "pl-1"
+        }`}
       >
-        {children}
+        <div
+          className={`flex shrink-0 flex-col gap-6 transition-opacity ${
+            isLessonNavigationPending ? "opacity-30" : ""
+          }`}
+        >
+          {children}
+        </div>
         {isLessonNavigationPending ? (
           <div
-            className="absolute inset-0 z-20 flex min-h-full items-start justify-center bg-[color:var(--surface)]/90 px-4 py-8 backdrop-blur-sm"
+            className="absolute inset-0 z-20 flex min-h-full items-start justify-center px-4 py-8"
             data-testid="lesson-navigation-loading"
           >
             <div

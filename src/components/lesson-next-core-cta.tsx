@@ -81,7 +81,7 @@ export default function LessonNextCoreCta({ modules, currentLessonSlug }: Lesson
   return (
     <>
       <div className="hidden md:block">
-        <div className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] px-5 py-4 shadow-[var(--shadow-card)] md:px-6 md:py-4">
+        <div className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] px-5 py-4 shadow-[var(--shadow-soft)] md:px-6 md:py-4">
           <div className="flex items-center justify-between gap-4">
             <p
               className={`min-w-0 text-md font-semibold text-[color:var(--ink-700)] ${
@@ -102,12 +102,11 @@ export default function LessonNextCoreCta({ modules, currentLessonSlug }: Lesson
             ) : null}
           </div>
         </div>
-        <div aria-hidden="true" className="h-6" />
       </div>
 
       <div className="md:hidden">
         <div className="w-full">
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[color:var(--line-strong)] bg-[color:var(--wash-0)] px-4 py-3 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[color:var(--line-strong)] bg-[color:var(--wash-0)] px-4 py-3 shadow-[var(--shadow-soft)]">
             <div className="min-w-0">
               <p className="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-[color:var(--ink-500)]">
                 {mobileEyebrow}
