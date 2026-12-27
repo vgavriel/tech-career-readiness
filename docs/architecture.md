@@ -13,6 +13,8 @@ HTML is rendered per request rather than shared through the full route cache.
 Do not enable static HTML caching or partial prerendering without revisiting the
 security policy and validating startup in a production build.
 
+- `src/proxy.ts` creates the nonce and sends the CSP header on HTML responses. It
+  also assigns the `x-request-id` for pages and API routes.
 - `src/app/layout.tsx` establishes request-time rendering and wraps `AppShell`
   in Suspense so session-dependent content can still stream.
 - `src/components/app-shell.tsx` fetches session/user data and renders

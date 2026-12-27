@@ -19,7 +19,7 @@ Follow engineering standards in `docs/engineering-standards.md`.
   - integration for API/DB/cache boundaries
   - end-to-end for critical user flows
 - If a test layer lacks scaffolding, add it first.
-- Keep tests deterministic: no real network/OAuth; use mocks, MSW, or Playwright routing.
+- Keep tests deterministic: no real network/OAuth; use Vitest mocks (`vi.mock`, `vi.stubGlobal`), `LESSON_CONTENT_MOCK_HTML`, or Playwright routing.
 - Always state which tests were run or why they were not run.
 - If a change does not merit tests, explicitly justify.
 - When running e2e locally, set `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=mac15-arm64` and `PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers`.

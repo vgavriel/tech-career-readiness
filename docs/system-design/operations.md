@@ -31,10 +31,23 @@ Where it lives:
 
 ## CI entry points
 
-- `npm run lint`
-- `npm run test:unit`
-- `npm run test:integration:local`
-- `npm run test:e2e:local`
+Workflows live in [`.github/workflows`](../../.github/workflows).
+
+| Workflow                              | What it runs                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------- |
+| `ci.yml`, `unit` job                  | `npm run typecheck`, `npm run lint`, `npm run test:coverage`                    |
+| `ci.yml`, `integration` job           | Migrate and seed a Postgres service, then `npm run test:integration`            |
+| `e2e.yml`                             | `npm run build`, `npm run test:e2e`, `npm run test:e2e:recruiting`              |
+| `a11y.yml`                            | `npm run test:a11y`, `npm run test:a11y:recruiting`                             |
+| `codeql.yml`, `dependency-review.yml` | Security scanning and dependency license checks                                 |
+| `version.yml`                         | Tags and releases each push to `main`                                           |
+| `repository-email-notifications.yml`  | Emails the owner about merged Renovate PRs and CI problems                      |
+| `*-major-compatibility.yml`           | Weekly checks for whether held-back npm, ESLint, and TypeScript majors work yet |
+
+To run the database-backed suites locally, use the helpers that start a test database
+for you: `npm run test:integration:local`, `npm run test:e2e:local`, or
+`npm run test:all:local`. The pre-commit hook runs `lint-staged` and
+`npm run typecheck`.
 
 ## Release versions
 
@@ -44,10 +57,14 @@ passes it into Next.js as the build id and `NEXT_PUBLIC_APP_VERSION`.
 
 On every push to `main`, `.github/workflows/version.yml` creates the matching
 Git tag and GitHub release (`vYYYY.MM.DD.<short-sha>`). Deployed versions can be
-checked with the `X-App-Version` response header or `GET /api/version`.
+checked with the `X-App-Version` response header or `GET /api/version`. These report
+`dev` when a build bypasses `npm run build`; see
+[Deployment versioning](../environments.md#deployment-versioning) for the current
+production status.
 
 ## Related docs
 
 - [Testing strategy](./testing.md)
 - [Engineering standards](../engineering-standards.md)
+- [Dependency updates](../dependency-updates.md)
 - [Implementation plan](../implementation-plan.md)

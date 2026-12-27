@@ -26,7 +26,7 @@ If you are new here, start with these two documents:
 
 ## How to read this documentation
 
-Every document uses the same structure:
+Documents share these parts, though not every document needs all of them:
 
 - **What it is**: a short, educational description.
 - **Why it exists**: what it ensures or prevents.
@@ -37,6 +37,9 @@ Every document uses the same structure:
 
 - [Engineering standards](../engineering-standards.md)
 - [Testing strategy](../testing-strategy.md)
+- [Observability reference (log fields, analytics events)](../observability.md)
 - [Observability plan](../observability-plan.md)
+- [Dependency updates](../dependency-updates.md)
+- [Curriculum plan](../curriculum-plan.md)
 - [Environment setup](../environments.md)
 - [Codex instructions](../codex-instructions.md)

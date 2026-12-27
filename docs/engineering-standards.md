@@ -11,8 +11,8 @@ These standards keep the codebase consistent, safe, and easy to maintain.
 ## Formatting & linting
 
 - Prettier is the formatter of record: use `npm run format` or let `lint-staged` handle it.
-- ESLint enforces import order (`simple-import-sort`) and unused exports (`import/no-unused-modules`) for `src/lib`, `src/components`, and `src/hooks`.
-- Avoid server-only imports in client components: no `next/headers` or `next-auth` in `src/components` and `src/hooks`.
+- ESLint enforces import order (`simple-import-sort`) and unused exports (`import/no-unused-modules`) for `src/components`, `src/hooks`, and `src/app` (Next.js route exports are exempt). It does not check `src/lib`.
+- Avoid server-only imports in client components: no `next/headers` or `next-auth` in `src/components` and `src/hooks`. The one exception is the server component `src/components/app-shell.tsx`.
 
 ## App Router boundaries and CSP
 
@@ -23,7 +23,7 @@ These standards keep the codebase consistent, safe, and easy to maintain.
 ## Caching & content rendering
 
 - Lesson content caching layers:
-  - In-memory cache (local fallback).
+  - In-memory cache (per server instance; the only layer in local and test).
   - Redis cache (shared in preview/production).
   - CDN cache for `/api/lesson-content` (s-maxage + SWR).
 - Cache public roadmap metadata with `unstable_cache`; keep request APIs and user data outside cached helpers.
@@ -40,8 +40,8 @@ These standards keep the codebase consistent, safe, and easy to maintain.
 
 - Maintainers must enable MFA on GitHub and keep recovery methods updated.
 - Restrict write access; review collaborator access regularly.
-- Require PR reviews on `main` via CODEOWNERS and branch protection rules.
-- Enable GitHub security features: private vulnerability reporting, Dependabot alerts/updates, and secret scanning with push protection.
+- Require one approving review on `main` through repository rulesets. The rulesets don't require that review to come from a code owner; `CODEOWNERS` only controls who is asked for a review automatically.
+- Enable GitHub security features: private vulnerability reporting, Dependabot alerts, and secret scanning with push protection. Renovate, not Dependabot, opens dependency and security update PRs (see [Dependency updates](dependency-updates.md)).
 - Keep automated security checks in CI (CodeQL, dependency review) and update configs as risks evolve.
 - Review new dependency licenses and adjust dependency-review allow/deny lists as needed.
 - Keep security docs current: `SECURITY.md` and any repo-level security guidelines.

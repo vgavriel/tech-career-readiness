@@ -14,10 +14,27 @@ renders it as safe HTML inside the lesson page.
 
 ## Pipeline stages
 
-1. **Fetch**: only from allowlisted Google Doc hosts.
-2. **Sanitize**: remove unsafe tags and attributes.
-3. **Transform**: map doc styles, extract structure, and rewrite images.
-4. **Cache**: store sanitized HTML for a TTL to reduce re-fetch cost.
+1. **Fetch**: over HTTPS from allowlisted Google Doc hosts only, with an 8-second
+   timeout and at most three redirects.
+2. **Extract**: take the document body, map doc styles to classes, rewrite images,
+   normalize headings, mark blank lines, and drop the Google banner, repeated title,
+   and standard footer.
+3. **Rewrite links**: point links to other lessons' Google Docs at their lesson pages.
+4. **Sanitize**: remove unsafe tags and attributes. This runs last, so nothing added
+   earlier skips it.
+5. **Cache**: store the sanitized HTML for an hour to reduce re-fetch cost.
+
+Extraction keeps the spacing authors see in Google Docs. Blank lines and "space
+before/after" become gaps, and a space that sits in its own link stays as a plain
+space.
+
+### Exceptions
+
+- `start-to-finish-roadmap` shows content written in the app, not a Google Doc.
+- `tech-resume-example` shows a button that opens the original Google Doc, because the
+  annotated resume doesn't display accurately in the lesson reader.
+- If a fetch fails, the page shows sample content where the app has some. Otherwise it
+  shows a message with links to try again or open the source doc.
 
 ## Where it lives (code)
 
@@ -27,6 +44,13 @@ renders it as safe HTML inside the lesson page.
   [`src/lib/lesson-content/sanitize.ts`](../../src/lib/lesson-content/sanitize.ts)
 - HTML extraction + structure fixes:
   [`src/lib/lesson-content/extract.ts`](../../src/lib/lesson-content/extract.ts)
+- Doc style mapping:
+  [`src/lib/lesson-content/doc-styles.ts`](../../src/lib/lesson-content/doc-styles.ts) and
+  [`src/lib/lesson-content/style-maps.ts`](../../src/lib/lesson-content/style-maps.ts)
+- Lesson link rewriting:
+  [`src/lib/lesson-doc-links.ts`](../../src/lib/lesson-doc-links.ts)
+- Built-in lesson content:
+  [`src/lib/lesson-static-content.ts`](../../src/lib/lesson-static-content.ts)
 - Image rewriting:
   [`src/lib/lesson-content/images.ts`](../../src/lib/lesson-content/images.ts)
 - Orchestrator:
@@ -37,8 +61,8 @@ renders it as safe HTML inside the lesson page.
 The `tech-recruiting-timeline` lesson enhances the sanitized, internally linked
 Google Doc HTML with a six-season interactive reader. The parser in
 `src/lib/recruiting-timeline.ts` requires the existing season headings (including
-month ranges), What's happening, Action Items, Recruiting Tip, and Essential Brown
-Resources in that order, with one heading for each season. Source introductions,
+month ranges), What's happening, Action Items, Recruiting Tip (or Recruiting Tips),
+and Essential Brown Resources in that order, with one heading for each season. Source introductions,
 seasonal advice, links, standalone images, and wrapped media are retained; edits
 flow through the normal content cache. The calendar replaces only the exact known
 document title, jump-list prompt, and paragraphs containing only a recognized
@@ -56,8 +80,8 @@ already processed by the existing sanitization and link-rewriting pipeline.
 the America/New_York date, updates across date boundaries, and lets readers browse
 without moving the current-season marker. A recognized source-heading URL always
 shows the original guide, including when restored through Back/Forward. Leaving a
-source heading with a season button or Back to now adds a fragment-free history entry so a previous selection
-cannot override a restored heading. The reader and timeline share `useLessonHash`;
+source heading with a season button or Back to now adds a fragment-free history entry so a previous
+selection cannot override a restored heading. The reader and timeline share `useLessonHash`;
 reader-owned fragment changes explicitly notify subscribers, and heading scrolling
 runs after the corresponding content has rendered.
 
