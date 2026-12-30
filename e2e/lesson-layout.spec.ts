@@ -193,6 +193,18 @@ test("lesson cards sit directly on the page background", async ({ page }) => {
     expect(tab!.x + tab!.width).toBeLessThanOrEqual(content!.x);
   } else {
     await expect(navigator).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    // The navigator is one card whose top edge is level with the lesson card.
+    const lessonCard = reader.getByRole("article");
+    const navigatorBox = (await page.getByTestId("lesson-navigator-card").boundingBox())!;
+    const lessonBox = (await lessonCard.boundingBox())!;
+    expect(Math.abs(navigatorBox.y - lessonBox.y)).toBeLessThanOrEqual(1);
+    expect(navigatorBox.x + navigatorBox.width).toBeLessThan(lessonBox.x);
+    // Every row's completion control sits in the same column.
+    const checkEdges = await navigator
+      .locator("details[open] button[aria-pressed]:visible")
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().right));
+    expect(checkEdges.length).toBeGreaterThan(1);
+    expect(Math.max(...checkEdges) - Math.min(...checkEdges)).toBeLessThanOrEqual(1);
     // The toggle stays put when used, and never sits on top of the lesson.
     const collapse = page.getByRole("button", { name: "Collapse navigator", exact: true });
     const openBox = (await collapse.boundingBox())!;
@@ -201,7 +213,7 @@ test("lesson cards sit directly on the page background", async ({ page }) => {
     const expand = page.getByRole("button", { name: "Expand navigator", exact: true });
     await expect(expand).toBeFocused();
     expect(await expand.boundingBox()).toEqual(openBox);
-    const card = await reader.locator("header").boundingBox();
+    const card = await lessonCard.boundingBox();
     expect(openBox.x + openBox.width).toBeLessThanOrEqual(card!.x);
   }
 });

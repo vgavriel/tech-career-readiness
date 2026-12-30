@@ -35,9 +35,13 @@ Where it lives:
 
 ### Lesson reader layout
 
-The lesson page has a module navigator beside the lesson content. Both are cards
-placed directly on the page background.
+The lesson page has a module navigator beside the lesson content. Each is one card
+placed directly on the page background, with their top edges level.
 
+- The navigator card holds the progress totals, the list of modules, and the sync
+  note. Only the module list scrolls. Module and lesson checks share one column.
+- The lesson card holds the title, the progress button, and the lesson body, with a
+  line between the title and the body.
 - On wide screens the navigator takes 20–34% of the width and can be resized by mouse
   or keyboard. A button in its title row collapses it.
 - At 960px and below, the navigator opens as an overlay from an "Open navigator"

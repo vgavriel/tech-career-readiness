@@ -54,6 +54,54 @@ type NavigatorLessonRowProps = {
 };
 
 /**
+ * Check glyph shared by completed modules and completed lessons.
+ */
+const CheckIcon = () => (
+  <svg
+    aria-hidden="true"
+    className="h-3 w-3"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={3}
+  >
+    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+  </svg>
+);
+
+/**
+ * Disclosure arrow in the panel's left column. Points right when closed, down when open.
+ */
+const DisclosureIcon = ({ className }: { className: string }) => (
+  <svg
+    aria-hidden="true"
+    className={`h-4 w-4 shrink-0 text-[color:var(--ink-500)] transition-transform ${className}`}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+  >
+    <path strokeLinecap="round" strokeLinejoin="round" d="M9 6l6 6-6 6" />
+  </svg>
+);
+
+/**
+ * Shared row layout: arrow on the left, then the label, count, and check columns.
+ *
+ * @remarks
+ * Rows span the full width of a scrolling panel, so the focus ring is drawn
+ * inside the row, where the panel can't clip it.
+ */
+const summaryRowClass =
+  "summary-clean flex min-h-11 cursor-pointer items-center gap-3 pl-5 pr-4 text-sm font-semibold transition-colors hover:bg-[color:var(--wash-50)] focus-visible:-outline-offset-3!";
+
+/**
+ * Label and count sit side by side when the panel has room, and stack when it's narrow.
+ */
+const summaryLabelClass =
+  "flex min-w-0 flex-1 flex-col @min-[17rem]:flex-row @min-[17rem]:items-center @min-[17rem]:gap-3";
+
+/**
  * Render a single lesson row with completion controls.
  */
 const NavigatorLessonRow = ({
@@ -74,16 +122,17 @@ const NavigatorLessonRow = ({
 
   return (
     <div
-      className={`flex min-h-11 items-stretch gap-2 rounded-xl border px-3 py-2 text-sm transition ${
+      // Padding lines the text up with the module titles and the button with the module checks.
+      className={`flex min-h-11 items-center gap-3 rounded-xl border py-1 pl-3 pr-[7px] text-sm transition-colors @min-[17rem]:pl-[39px] ${
         isActive
           ? "border-[color:var(--accent-700)] bg-[color:var(--accent-300)] text-[color:var(--ink-900)]"
-          : "border-[color:var(--line-soft)] bg-[color:var(--wash-50)] text-[color:var(--ink-700)] hover:border-[color:var(--line-strong)]"
+          : "border-transparent bg-[color:var(--wash-0)] text-[color:var(--ink-700)] hover:bg-[color:var(--wash-50)]"
       }`}
     >
       <Link
         href={`/lesson/${lesson.slug}`}
         data-analytics-nav="lesson_navigator"
-        className="no-underline flex flex-1 flex-wrap items-center gap-2 py-1"
+        className="no-underline flex min-w-0 flex-1 flex-wrap items-center gap-2 py-1"
         aria-current={isActive ? "page" : undefined}
         id={buildLessonId(lesson.slug)}
       >
@@ -113,18 +162,7 @@ const NavigatorLessonRow = ({
         disabled={isDisabled}
         onClick={() => void setLessonCompletion(lesson.slug, !isCompleted, "navigator")}
       >
-        {isCompleted ? (
-          <svg
-            aria-hidden="true"
-            className="h-3 w-3"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={3}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-        ) : null}
+        {isCompleted ? <CheckIcon /> : null}
       </button>
     </div>
   );
@@ -132,6 +170,10 @@ const NavigatorLessonRow = ({
 
 /**
  * Render the lesson navigator with progress controls and focus filtering.
+ *
+ * @remarks
+ * Fills the panel drawn by `NavigatorLayout`: a card on desktop, an overlay on
+ * mobile. The title leaves room for the layout's desktop collapse button.
  */
 export default function LessonNavigator({
   modules,
@@ -235,10 +277,10 @@ export default function LessonNavigator({
   );
 
   return (
-    <div className="flex h-full flex-col gap-4">
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 min-[961px]:min-h-10 min-[961px]:pl-7">
-          <p className="flex items-center text-sm font-semibold text-[color:var(--ink-900)] min-[961px]:min-h-10">
+    <div className="@container flex h-full flex-col">
+      <div className="shrink-0 border-b border-[color:var(--line-soft)] bg-[color:var(--wash-50)] px-5 pb-4 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 min-[961px]:pl-7">
+          <p className="flex min-h-10 flex-1 basis-32 items-center text-sm font-semibold text-[color:var(--ink-900)]">
             {focusLabel}
           </p>
           {focusKey ? (
@@ -253,88 +295,96 @@ export default function LessonNavigator({
             </button>
           ) : null}
         </div>
-        <div className="grid gap-2 rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] p-3 text-sm text-[color:var(--ink-600)]">
-          <div className="flex items-center justify-between">
+        <div className="mt-2 grid grid-cols-2 gap-4 text-sm text-[color:var(--ink-600)]">
+          <div className="flex flex-col">
             <span>Core progress</span>
-            <span>{isReady ? `${coreCompleted} / ${coreTotal}` : "Loading"}</span>
+            <span className="font-semibold text-[color:var(--ink-900)]">
+              {isReady ? `${coreCompleted} / ${coreTotal}` : "Loading"}
+            </span>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col">
             <span>Extra credit</span>
-            <span>{isReady ? `${extraCompleted} / ${extraTotal}` : "Loading"}</span>
+            <span className="font-semibold text-[color:var(--ink-900)]">
+              {isReady ? `${extraCompleted} / ${extraTotal}` : "Loading"}
+            </span>
           </div>
         </div>
       </div>
 
-      <div ref={scrollPanelRef} className="scroll-panel flex-1 overflow-y-auto">
-        <div className="space-y-4">
-          {visibleModules.map((module) => {
-            const isActiveModule = module.key === currentModuleKey;
-            const {
-              coreLessons,
-              extraLessons,
-              extraCompletedCount,
-              isModuleComplete,
-              progressLabel,
-              isActiveExtra,
-            } = getModuleProgressSnapshot({
-              module,
-              currentLessonSlug,
-              isReady,
-              isLessonCompleted,
-            });
+      <div
+        ref={scrollPanelRef}
+        className="scroll-panel min-h-0 flex-1 divide-y divide-[color:var(--line-soft)] overflow-y-auto"
+      >
+        {visibleModules.map((module) => {
+          const isActiveModule = module.key === currentModuleKey;
+          const {
+            coreLessons,
+            extraLessons,
+            extraCompletedCount,
+            isModuleComplete,
+            progressLabel,
+            isActiveExtra,
+          } = getModuleProgressSnapshot({
+            module,
+            currentLessonSlug,
+            isReady,
+            isLessonCompleted,
+          });
 
-            return (
-              <details
-                key={module.id}
-                open={isActiveModule}
-                className="group rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] shadow-[var(--shadow-soft)]"
-              >
-                <summary className="summary-clean flex min-h-11 cursor-pointer items-center px-3 py-3">
-                  <div className="flex w-full items-center gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-[color:var(--ink-500)]">
-                        Module {module.order}
-                      </p>
-                      <p className="mt-1 text-sm font-semibold text-[color:var(--ink-900)]">
-                        {module.title}
-                      </p>
-                    </div>
-                    <div className="ml-auto flex items-center gap-2">
-                      {isModuleComplete ? (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[color:var(--accent-700)] bg-[color:var(--accent-700)] text-[color:var(--wash-0)]">
-                          <span className="sr-only">Module completed</span>
-                          <svg
-                            aria-hidden="true"
-                            className="h-3 w-3"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth={3}
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
-                        </span>
-                      ) : null}
-                      <span className="shrink-0 whitespace-nowrap rounded-full border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] px-2.5 py-0.5 text-sm font-semibold text-[color:var(--ink-600)]">
-                        {isReady ? progressLabel : "Loading"}
-                      </span>
-                      <svg
-                        aria-hidden="true"
-                        className="h-4 w-4 text-[color:var(--ink-500)] transition group-open:rotate-180"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
-                      </svg>
-                    </div>
+          return (
+            <details key={module.id} open={isActiveModule} className="group/module">
+              <summary className={`${summaryRowClass} py-2.5`}>
+                <DisclosureIcon className="group-open/module:rotate-90" />
+                <div className={summaryLabelClass}>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[color:var(--ink-500)]">Module {module.order}</p>
+                    <p className="text-[color:var(--ink-900)]">{module.title}</p>
                   </div>
-                </summary>
-                <div className="space-y-3 px-3 pb-3">
-                  {coreLessons.length ? (
-                    <div className="space-y-2">
-                      {coreLessons.map((lesson) => (
+                  <span className="shrink-0 whitespace-nowrap font-normal text-[color:var(--ink-600)]">
+                    {isReady ? progressLabel : "Loading"}
+                  </span>
+                </div>
+                {/* The slot stays when empty so the counts line up from row to row. */}
+                <span className="flex w-5 shrink-0">
+                  {isModuleComplete ? (
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[color:var(--accent-700)] text-[color:var(--wash-0)]">
+                      <span className="sr-only">Module completed</span>
+                      <CheckIcon />
+                    </span>
+                  ) : null}
+                </span>
+              </summary>
+              <div className="pb-2.5">
+                {coreLessons.length ? (
+                  <div className="space-y-0.5 px-2">
+                    {coreLessons.map((lesson) => (
+                      <NavigatorLessonRow
+                        key={lesson.id}
+                        lesson={lesson}
+                        moduleOrder={module.order}
+                        currentLessonSlug={currentLessonSlug}
+                        isReady={isReady}
+                        isMerging={isMerging}
+                        isLessonCompleted={isLessonCompleted}
+                        setLessonCompletion={setLessonCompletion}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+                {extraLessons.length ? (
+                  <details open={isActiveExtra || coreLessons.length === 0} className="group/extra">
+                    <summary className={`${summaryRowClass} text-[color:var(--ink-600)]`}>
+                      <DisclosureIcon className="group-open/extra:rotate-90" />
+                      <span className={summaryLabelClass}>
+                        <span className="min-w-0 flex-1">Extra credit</span>
+                        <span className="shrink-0 whitespace-nowrap font-normal">
+                          {isReady ? `${extraCompletedCount} / ${extraLessons.length}` : "Loading"}
+                        </span>
+                      </span>
+                      <span className="w-5 shrink-0" />
+                    </summary>
+                    <div className="space-y-0.5 px-2">
+                      {extraLessons.map((lesson) => (
                         <NavigatorLessonRow
                           key={lesson.id}
                           lesson={lesson}
@@ -344,72 +394,33 @@ export default function LessonNavigator({
                           isMerging={isMerging}
                           isLessonCompleted={isLessonCompleted}
                           setLessonCompletion={setLessonCompletion}
+                          showExtraTag
                         />
                       ))}
                     </div>
-                  ) : null}
-                  {extraLessons.length ? (
-                    <details
-                      open={isActiveExtra || coreLessons.length === 0}
-                      className="extra-credit-details rounded-xl border border-dashed border-[color:var(--line-soft)] bg-[color:var(--wash-50)] px-3 py-2"
-                    >
-                      <summary className="summary-clean flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-[color:var(--ink-600)]">
-                        <span>Extra credit</span>
-                        <span className="flex items-center gap-2 text-[color:var(--ink-500)]">
-                          {isReady ? `${extraCompletedCount} / ${extraLessons.length}` : "Loading"}
-                          <svg
-                            aria-hidden="true"
-                            className="h-4 w-4 transition"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={2}
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
-                          </svg>
-                        </span>
-                      </summary>
-                      <div className="mt-2 space-y-2 pb-2">
-                        {extraLessons.map((lesson) => (
-                          <NavigatorLessonRow
-                            key={lesson.id}
-                            lesson={lesson}
-                            moduleOrder={module.order}
-                            currentLessonSlug={currentLessonSlug}
-                            isReady={isReady}
-                            isMerging={isMerging}
-                            isLessonCompleted={isLessonCompleted}
-                            setLessonCompletion={setLessonCompletion}
-                            showExtraTag
-                          />
-                        ))}
-                      </div>
-                    </details>
-                  ) : null}
-                </div>
-              </details>
-            );
-          })}
-        </div>
+                  </details>
+                ) : null}
+              </div>
+            </details>
+          );
+        })}
       </div>
 
-      <div className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] p-3 text-sm text-[color:var(--ink-600)]">
+      <div className="shrink-0 border-t border-[color:var(--line-soft)] bg-[color:var(--wash-50)] px-5 py-3 text-sm text-[color:var(--ink-600)]">
         {isAuthenticated
           ? "Progress syncs to your account."
           : "Progress is saved locally in browser."}
         {isMerging ? " Syncing guest progress..." : ""}
         {!isAuthenticated ? (
-          <SignInCta className="mt-3 inline-flex min-h-10 items-center rounded-full bg-[color:var(--accent-700)] text-[color:var(--wash-0)] hover:bg-[color:var(--ink-800)] px-3 text-sm font-semibold transition hover:border-[color:var(--ink-900)]">
+          <SignInCta className="mt-3 inline-flex min-h-10 items-center rounded-full bg-[color:var(--accent-700)] text-[color:var(--wash-0)] hover:bg-[color:var(--ink-800)] px-4 py-2 text-sm font-semibold transition hover:border-[color:var(--ink-900)]">
             Sign in to save to your account.
           </SignInCta>
         ) : null}
-      </div>
-      {progressError?.source === "navigator" ? (
-        <div
-          className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] p-3 text-sm text-[color:var(--ink-700)]"
-          role="status"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        {progressError?.source === "navigator" ? (
+          <div
+            className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--line-soft)] pt-3 text-[color:var(--ink-700)]"
+            role="status"
+          >
             <span>{progressError.message}</span>
             <button
               type="button"
@@ -419,8 +430,8 @@ export default function LessonNavigator({
               Dismiss
             </button>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

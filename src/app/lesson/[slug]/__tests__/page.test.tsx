@@ -244,7 +244,12 @@ describe("Lesson page", () => {
       },
       { docIdMap: expect.any(Map) }
     );
-    expect(await screen.findByTestId("lesson-content")).toHaveTextContent("Fetched lesson content");
+    const content = await screen.findByTestId("lesson-content");
+    expect(content).toHaveTextContent("Fetched lesson content");
+    // The title and the body share one card.
+    const card = screen.getByRole("article");
+    expect(card).toContainElement(screen.getByRole("heading", { level: 1 }));
+    expect(card).toContainElement(content);
     expect(screen.queryByRole("link", { name: /open google doc/i })).not.toBeInTheDocument();
   });
 

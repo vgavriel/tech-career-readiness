@@ -11,6 +11,8 @@ Routine dependency updates are left out.
 
 - Placed the lesson and navigator cards directly on the page background, and moved the
   desktop navigator button into its title row (#497).
+- Combined the navigator into one panel and the lesson title and body into one card, so
+  the two columns line up.
 - Held Prisma below version 8 until a planned migration (#496).
 - Refreshed the documentation across the project.
 

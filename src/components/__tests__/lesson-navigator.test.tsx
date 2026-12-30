@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -316,5 +316,60 @@ describe("LessonNavigator", () => {
       true,
       "navigator"
     );
+  });
+
+  it("shows module counts and marks only finished modules as completed", () => {
+    const lesson = (slug: string, order: number) => ({
+      id: slug,
+      slug,
+      title: slug,
+      order,
+      estimatedMinutes: null,
+    });
+    const modules: RoadmapModule[] = [
+      {
+        id: "module-1",
+        key: "start-here",
+        title: "Start here",
+        description: null,
+        order: 1,
+        lessons: [lesson("done-one", 1), lesson("done-two", 2)],
+      },
+      {
+        id: "module-2",
+        key: "offers",
+        title: "Offers",
+        description: null,
+        order: 2,
+        lessons: [lesson("done-three", 1), lesson("not-done", 2)],
+      },
+    ];
+    progressMocks.isLessonCompleted.mockImplementation((slug: string) => slug.startsWith("done"));
+
+    render(
+      <LessonNavigator
+        modules={modules}
+        currentLessonSlug="done-one"
+        currentModuleKey="start-here"
+      />
+    );
+
+    const finished = screen.getByText("Start here").closest("summary")!;
+    const unfinished = screen.getByText("Offers").closest("summary")!;
+    expect(finished).toHaveTextContent("2/2 core");
+    expect(within(finished).getByText("Module completed")).toBeInTheDocument();
+    expect(unfinished).toHaveTextContent("1/2 core");
+    expect(within(unfinished).queryByText("Module completed")).not.toBeInTheDocument();
+  });
+
+  it("shows a navigator progress error that can be dismissed", async () => {
+    const user = userEvent.setup();
+    progressMocks.progressError = { message: "Could not save progress.", source: "navigator" };
+
+    render(<LessonNavigator modules={[]} currentLessonSlug="any" currentModuleKey={null} />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Could not save progress.");
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(progressMocks.clearProgressError).toHaveBeenCalled();
   });
 });

@@ -172,6 +172,45 @@ describe("NavigatorLayout", () => {
     expect(navigator).not.toHaveAttribute("inert");
   });
 
+  it("keeps the navigator's open sections when the layout crosses the sidebar breakpoint", () => {
+    let matches = false;
+    let notify = () => {};
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: () => ({
+        get matches() {
+          return matches;
+        },
+        addEventListener: (_event: string, listener: () => void) => {
+          notify = listener;
+        },
+        removeEventListener: vi.fn(),
+      }),
+    });
+    render(
+      <NavigatorLayout
+        navigator={
+          <details data-testid="module">
+            <summary>Module</summary>
+          </details>
+        }
+      >
+        <div>Lesson content</div>
+      </NavigatorLayout>
+    );
+    const section = screen.getByTestId<HTMLDetailsElement>("module");
+    section.open = true;
+
+    act(() => {
+      matches = true;
+      notify();
+    });
+
+    expect(screen.getByRole("button", { name: "Open navigator" })).toBeInTheDocument();
+    expect(screen.getByTestId("module")).toBe(section);
+    expect(section.open).toBe(true);
+  });
+
   it("scrolls to hash targets when clicking in-page links", () => {
     const scrollToMock = vi.fn();
     const originalScrollTo = HTMLElement.prototype.scrollTo;

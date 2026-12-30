@@ -178,14 +178,6 @@ body {
   content: "";
 }
 
-.extra-credit-details summary svg {
-  transform: rotate(0deg);
-}
-
-.extra-credit-details[open] summary svg {
-  transform: rotate(180deg);
-}
-
 .scroll-panel {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;

@@ -39,7 +39,7 @@ const GRID_TEMPLATE_BY_WIDTH: Record<(typeof WIDTH_STEPS)[number], string> = {
 /**
  * The collapsed rail is just wide enough for the toggle, so it never covers the lesson.
  */
-const COLLAPSED_GRID_CLASS = "grid-cols-[28px_12px_minmax(0,1fr)]";
+const COLLAPSED_GRID_CLASS = "grid-cols-[40px_12px_minmax(0,1fr)]";
 /**
  * Grace period before showing the navigation overlay.
  *
@@ -74,8 +74,9 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * Layout shell that hosts the lesson navigator and main content.
  *
  * @remarks
- * Both columns are plain scroll areas, so their cards sit directly on the page
- * background. Only the mobile navigator overlay draws a panel of its own.
+ * The navigator and the lesson each sit in one card directly on the page
+ * background, with their top edges level. On mobile the navigator's card becomes
+ * an overlay.
  */
 export default function NavigatorLayout({
   navigator,
@@ -569,11 +570,12 @@ export default function NavigatorLayout({
       ) : null}
       {!isMobile ? (
         // Outside the aside, which is inert when collapsed, so the toggle keeps both its
-        // position and keyboard focus. The navigator's title row leaves room for it.
+        // position and keyboard focus. The offsets center it on the navigator's title row and
+        // over its column of arrows.
         <button
           type="button"
           onClick={() => setIsCollapsed((collapsed) => !collapsed)}
-          className="absolute left-3.5 top-4 z-40 flex h-10 w-10 items-center justify-center rounded-xl text-[color:var(--ink-700)] transition-colors hover:bg-[color:var(--wash-200)] hover:text-[color:var(--ink-900)]"
+          className="absolute left-[33px] top-[37px] z-40 flex h-10 w-10 items-center justify-center rounded-xl text-[color:var(--ink-700)] transition-colors hover:bg-[color:var(--wash-200)] hover:text-[color:var(--ink-900)]"
           aria-label={isCollapsed ? "Expand navigator" : "Collapse navigator"}
           aria-controls="lesson-navigator"
           title={isCollapsed ? "Show curriculum" : "Hide curriculum"}
@@ -604,7 +606,7 @@ export default function NavigatorLayout({
         onClickCapture={handleNavigatorClick}
         className={`min-h-0 overflow-hidden ${
           isMobile
-            ? `absolute inset-y-0 left-0 z-30 h-full w-[min(92vw,360px)] transform rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--surface)] shadow-[var(--shadow-card)] transition-transform duration-200 ${
+            ? `absolute inset-y-0 left-0 z-30 h-full w-[min(92vw,360px)] transform rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] shadow-[var(--shadow-card)] transition-transform duration-200 ${
                 isCollapsed ? "-translate-x-full invisible pointer-events-none" : "translate-x-0"
               }`
             : `h-full transition-[width] duration-200 ${
@@ -616,7 +618,7 @@ export default function NavigatorLayout({
       >
         <div className="flex h-full flex-col">
           {isMobile ? (
-            <div className="flex items-center justify-between border-b border-[color:var(--line-soft)] px-4 py-3">
+            <div className="flex items-center justify-between border-b border-[color:var(--line-soft)] py-3 pl-5 pr-4">
               <span className="text-sm font-semibold text-[color:var(--ink-700)]">
                 Lesson navigator
               </span>
@@ -639,8 +641,18 @@ export default function NavigatorLayout({
               </button>
             </div>
           ) : null}
-          <div className={`min-h-0 flex-1 ${isMobile ? "px-4 pb-4 pt-5" : "pb-6 pr-1 pt-4"}`}>
-            {navigator}
+          {/* One structure for both layouts, so rotating a tablet keeps the open modules. */}
+          <div className={`min-h-0 flex-1 ${isMobile ? "" : "pb-6 pr-0.5 pt-6"}`}>
+            <div
+              className={`h-full ${
+                isMobile
+                  ? ""
+                  : "overflow-hidden rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] shadow-[var(--shadow-soft)]"
+              }`}
+              data-testid="lesson-navigator-card"
+            >
+              {navigator}
+            </div>
           </div>
         </div>
       </aside>
@@ -678,7 +690,7 @@ export default function NavigatorLayout({
         onClickCapture={handleMainClick}
         aria-busy={isLessonNavigationPending}
         className={`scroll-panel relative -mr-2 flex h-full min-h-0 min-w-0 flex-col gap-6 overflow-y-auto overscroll-y-contain pb-4 pr-2 pt-4 sm:-mr-3 sm:pr-3 md:-mr-6 md:pb-6 md:pr-6 md:pt-6 ${
-          isMobile ? "-ml-2 pl-2 sm:-ml-3 sm:pl-3 md:-ml-6 md:pl-6" : "pl-1"
+          isMobile ? "-ml-2 pl-2 sm:-ml-3 sm:pl-3 md:-ml-6 md:pl-6" : "pl-0.5"
         }`}
       >
         <div
