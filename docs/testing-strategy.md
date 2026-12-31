@@ -181,7 +181,9 @@ without imported bold spans, and headings sit closer to the content they introdu
 Fixtures cover paragraphs, ordered/unordered lists, blockquotes, tables, consecutive
 headings, and a long mobile heading. Checks also cover first-heading spacing with
 and without a Google Docs wrapper, horizontal overflow, keyboard focus, and lesson
-navigation. Screenshots document the rendered hierarchy; geometry assertions
+navigation. Table checks use the row groupings Google Docs exports, so the header
+stays separated from the content in both the table and stacked phone layouts.
+Screenshots document the rendered hierarchy; geometry assertions
 provide the regression checks without platform-specific image baselines.
 
 The iPad projects also run lesson layout and heading-link regressions. Rotation

@@ -16,6 +16,8 @@ Routine dependency updates are left out.
   the button to reopen it inside the lesson card (#500).
 - Kept the navigator closed or open, and its width, when moving to another lesson (#502).
 - Held Prisma below version 8 until a planned migration (#496).
+- Fixed lesson tables that were missing the line between the header and the content,
+  and made row spacing and lines consistent on phones (#503).
 - Made CI fall back to a second registry for its Postgres image when the first one is
   rate limited (#504).
 - Refreshed the documentation across the project.

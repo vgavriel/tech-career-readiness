@@ -25,6 +25,12 @@ export const lessonTypographyContent = `
     <h3 id="typography-consecutive-h3">Start with a small project</h3>
     <p><a href="/lesson/start-to-finish-roadmap">Return to the roadmap</a> when you are ready to plan your next step.</p>
   </section>
+  <div id="typography-tables">
+    <p>Google Docs exports a header row in the same section as the content, or in a section of its own followed by an empty one.</p>
+    <table id="table-shared-section"><thead><tr><td colspan="2"><p>Career Path</p></td></tr><tr><td><p>For Recent Graduates</p></td><td><p>For Senior Professionals</p></td></tr></thead></table>
+    <table id="table-pinned-header"><thead><tr><td colspan="2"><p>Entry-Level Positions</p></td><tbody></tbody></tr><tr><td><p>For Recent Graduates</p></td><td><p>For Senior Professionals</p></td></tr></thead></table>
+    <table id="table-trailing-empty-section"><thead><tr><td colspan="2"><p>Final Advice</p></td></tr></thead><tbody><tr><td><p>For Recent Graduates</p></td><td><p>For Senior Professionals</p></td></tr></tbody><tbody></tbody></table>
+  </div>
   <div id="typography-blank-lines">
     <p id="blank-lines-first">Keep in touch with the people you had a good conversation with.</p>
     <p class="doc-blank-line"><span></span></p>
