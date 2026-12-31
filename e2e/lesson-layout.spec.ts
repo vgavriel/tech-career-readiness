@@ -211,8 +211,15 @@ test("lesson cards sit directly on the page background", async ({ page }) => {
     await collapse.press("Enter");
     const expand = page.getByRole("button", { name: "Expand navigator", exact: true });
     await expect(expand).toBeFocused();
+    // The reduced-motion rule leaves a 0.001ms transition on every element, so WebKit can
+    // report the old column widths until the next frame, after focus has already moved.
+    await expect
+      .poll(async () => Math.abs((await lessonCard.boundingBox())!.x - navigatorBox.x), {
+        timeout: 5_000,
+        message: "Lesson card takes the closed navigator's space",
+      })
+      .toBeLessThanOrEqual(1);
     const wideCard = (await lessonCard.boundingBox())!;
-    expect(Math.abs(wideCard.x - navigatorBox.x)).toBeLessThanOrEqual(1);
     const icon = (await expand.locator("svg").boundingBox())!;
     const title = (await lessonCard.getByRole("heading", { level: 1 }).boundingBox())!;
     expect(Math.abs(icon.x - title.x)).toBeLessThanOrEqual(1);

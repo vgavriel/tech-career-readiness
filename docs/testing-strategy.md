@@ -210,6 +210,8 @@ headings inside lesson content cannot make the title locator ambiguous.
 - Fix time with `TZ=UTC` and fake timers when needed.
 - Use role- and label-based queries instead of fragile selectors.
 - Avoid arbitrary sleeps; rely on Playwright/Vitest auto-waits.
+- Poll a position or size after an action changes the layout. `boundingBox()` reads it once,
+  and with reduced motion WebKit can report the old layout until the next frame.
 - Keep lesson navigation within one document to exercise the router cache. For
   delayed navigation, hold target requests (including prefetches) before loading
   the source page, wait for the navigator to hydrate, and assert no document reload.
