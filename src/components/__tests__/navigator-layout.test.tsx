@@ -17,6 +17,7 @@ import NavigatorLayout, {
   LESSON_NAVIGATION_INDICATOR_DELAY_MS,
   NavigatorExpandButton,
 } from "@/components/navigator-layout";
+import { DEFAULT_NAVIGATOR_STATE, saveNavigatorState } from "@/lib/navigator-state";
 
 const mockMatchMedia = (matches = false) => {
   Object.defineProperty(window, "matchMedia", {
@@ -35,6 +36,7 @@ describe("NavigatorLayout", () => {
     navigationMocks.pathname = "/lesson/current";
     navigationMocks.searchParams = "";
     mockMatchMedia(false);
+    saveNavigatorState(DEFAULT_NAVIGATOR_STATE);
   });
 
   it("adjusts the separator value with keyboard input", async () => {
@@ -198,6 +200,51 @@ describe("NavigatorLayout", () => {
     await waitFor(() => {
       expect(separator).toHaveClass("cursor-ew-resize");
     });
+  });
+
+  it("keeps the navigator closed or open, and its width, in the next lesson", () => {
+    // Each lesson is a separate page, so the layout unmounts between them.
+    const openLesson = () =>
+      render(
+        <NavigatorLayout navigator={<div>Navigator</div>}>
+          <NavigatorExpandButton />
+        </NavigatorLayout>
+      );
+
+    const first = openLesson();
+    fireEvent.keyDown(screen.getByRole("separator"), { key: "End" });
+    fireEvent.click(screen.getByRole("button", { name: "Collapse navigator" }));
+    first.unmount();
+
+    const second = openLesson();
+    expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "0");
+    expect(screen.getByLabelText("Lesson navigator")).toHaveAttribute("inert", "");
+    fireEvent.click(screen.getByRole("button", { name: "Expand navigator" }));
+    second.unmount();
+
+    openLesson();
+    expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "34");
+    expect(screen.getByRole("button", { name: "Collapse navigator" })).toBeInTheDocument();
+  });
+
+  it("does not remember the mobile overlay closing as a desktop choice", () => {
+    mockMatchMedia(true);
+    const mobile = render(
+      <NavigatorLayout navigator={<div>Navigator</div>}>
+        <div>Lesson content</div>
+      </NavigatorLayout>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open navigator" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Close navigator" })[0]);
+    mobile.unmount();
+
+    mockMatchMedia(false);
+    render(
+      <NavigatorLayout navigator={<div>Navigator</div>}>
+        <div>Lesson content</div>
+      </NavigatorLayout>
+    );
+    expect(screen.getByRole("button", { name: "Collapse navigator" })).toBeInTheDocument();
   });
 
   it("auto-collapses when the media query matches", async () => {

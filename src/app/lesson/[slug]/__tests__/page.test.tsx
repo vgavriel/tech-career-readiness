@@ -28,6 +28,10 @@ const navMocks = vi.hoisted(() => ({
   permanentRedirect: vi.fn(),
 }));
 
+const cookieMocks = vi.hoisted(() => ({
+  get: vi.fn(),
+}));
+
 const roadmapMocks = vi.hoisted(() => ({
   getRoadmapModules: vi.fn(),
 }));
@@ -42,6 +46,10 @@ vi.mock("next/link", () => ({
       {children}
     </a>
   ),
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: async () => cookieMocks,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -72,8 +80,16 @@ vi.mock("@/components/lesson-progress-toggle", () => ({
 }));
 
 vi.mock("@/components/navigator-layout", () => ({
-  default: ({ navigator, children }: { navigator: ReactNode; children: ReactNode }) => (
-    <div>
+  default: ({
+    navigator,
+    children,
+    savedNavigatorState,
+  }: {
+    navigator: ReactNode;
+    children: ReactNode;
+    savedNavigatorState?: string;
+  }) => (
+    <div data-testid="navigator-layout" data-saved-state={savedNavigatorState}>
       {navigator}
       <main>{children}</main>
     </div>
@@ -185,6 +201,7 @@ describe("Lesson page", () => {
     lessonExampleMocks.getLessonExample.mockReset();
     lessonSlugMocks.buildLessonRedirectPath.mockClear();
     lessonSlugMocks.findLessonBySlug.mockReset();
+    cookieMocks.get.mockReset();
     navMocks.notFound.mockReset();
     navMocks.permanentRedirect.mockReset();
     roadmapMocks.getRoadmapModules.mockReset();
@@ -217,6 +234,17 @@ describe("Lesson page", () => {
       "href",
       resumeGoogleDocUrl
     );
+  });
+
+  it("passes on how the reader left the navigator", async () => {
+    lessonSlugMocks.findLessonBySlug.mockResolvedValue({ lesson: makeLesson(), isAlias: false });
+    cookieMocks.get.mockImplementation((name: string) =>
+      name === "tcr-navigator" ? { value: "closed:30" } : undefined
+    );
+
+    await renderLessonPage("tech-resume-example");
+
+    expect(screen.getByTestId("navigator-layout")).toHaveAttribute("data-saved-state", "closed:30");
   });
 
   it("continues fetching and rendering content for other lessons", async () => {
