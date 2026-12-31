@@ -16,7 +16,7 @@ Routine dependency updates are left out.
   the button to reopen it inside the lesson card (#500).
 - Held Prisma below version 8 until a planned migration (#496).
 - Fixed lesson tables that were missing the line between the header and the content,
-  and made row spacing and lines consistent on phones.
+  and made row spacing and lines consistent on phones (#503).
 - Refreshed the documentation across the project.
 
 ## November 2026
