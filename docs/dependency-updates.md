@@ -28,6 +28,11 @@ uses and replaces the client API, so it needs a planned migration rather than a
 version bump. It has no compatibility probe: remove the ceiling as part of that
 migration. Prisma 7 patch and minor updates continue to auto-merge.
 
+The Postgres version lives only in `docker/docker-compose.dev.yml` and
+`docker/docker-compose.test.yml`. CI starts its database from the test file, so one
+Renovate pull request covers local development and CI, and its checks run against
+the new version.
+
 Eligible updates use GitHub's PR auto-merge. The Main Branch Protection ruleset
 requires an up-to-date branch and all seven checks: `unit`, `integration`,
 `dependency-review`, `Analyze`, `CodeQL`, `a11y`, and `e2e`. Renovate's bypass applies

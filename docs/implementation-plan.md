@@ -226,6 +226,7 @@ There is no account page. Signing in and out happens in the header.
 - [x] Synchronize focus persistence E2E coverage with completed API reads/writes, exercise a delayed save, and retain traces for failed tests
 - [x] Run CI and local E2E tests against a production build, verify cached and delayed navigation without document reloads, and scope streamed error assertions to active content
 - [x] Stabilize mobile layout checks by waiting for viewport sizing, retrying scroll actions, and measuring only visible active lesson content
+- [x] Wait for the lesson card to settle after closing the navigator before measuring it in WebKit
 - [x] Add accessibility checks with pa11y (WCAG AAA) in CI and local scripts
 - [x] Skip unused Puppeteer browser downloads during accessibility CI installation and use the runner's installed Chrome
 
@@ -446,6 +447,7 @@ There is no account page. Signing in and out happens in the header.
 - [x] Hold Prisma below 8 in Renovate until the app is migrated to the Prisma 8 ORM and CLI
 - [x] Align declared Node.js types and runtime support on one Node.js line (24 at the time, now 26)
 - [x] Align local and CI PostgreSQL on one version (18 at the time, now 19) and enable Docker Compose update monitoring
+- [x] Start CI PostgreSQL from the test Compose file, with a second registry to fall back to when one refuses the pull
 
 ### Phase 23 — Targeted repository email notifications
 
