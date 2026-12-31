@@ -61,6 +61,10 @@ const scrollLessonToEnd = async (page: Page) => {
 const visibleNextLink = (page: Page) =>
   page.getByRole("main").getByRole("link", { name: /^(Next|Next core lesson)$/ });
 
+/** A lesson in the open module that isn't the current one. */
+const visibleOtherLesson = (navigator: Locator) =>
+  navigator.locator('details[open] a[href^="/lesson/"]:not([aria-current]):visible').first();
+
 /** Use coordinates so the action cannot silently scroll an offscreen control into view. */
 const activateVisibleLink = async (page: Page, link: Locator, hasTouch: boolean) => {
   await expect(link).toBeInViewport({ ratio: 1 });
@@ -227,6 +231,48 @@ test("lesson cards sit directly on the page background", async ({ page }) => {
     await expect(navigator).toBeVisible();
     await expect(collapse).toBeFocused();
   }
+});
+
+test("the navigator stays as the reader left it in other lessons", async ({ page }) => {
+  test.skip(page.viewportSize()!.width <= 960, "The overlay always starts closed.");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(roadmapPath);
+
+  const navigator = page.locator("#lesson-navigator");
+  const separator = page.getByRole("separator", { includeHidden: true });
+  const collapse = page.getByRole("button", { name: "Collapse navigator", exact: true });
+  const expand = page.getByRole("button", { name: "Expand navigator", exact: true });
+  await collapse.press("Enter");
+  await expect(expand).toBeVisible();
+
+  // Next changes the lesson without reloading the page.
+  await visibleNextLink(page).click();
+  await expect(page).toHaveURL(/\/lesson\/tech-recruiting-timeline/);
+  await expect(page.getByRole("heading", { level: 1, name: /recruiting timeline/i })).toBeVisible();
+  await expect(expand).toBeVisible();
+  await expect(navigator).toBeHidden();
+
+  // Links inside a lesson load a whole page. The server must already send it closed,
+  // or the navigator would show until the scripts run.
+  const lastLesson = navigator.locator('a[href^="/lesson/"]').last();
+  const lastLessonPath = (await lastLesson.getAttribute("href"))!;
+  const html = await (await page.request.get(lastLessonPath)).text();
+  expect(html).toContain('aria-label="Expand navigator"');
+  expect(html).not.toContain('aria-label="Collapse navigator"');
+  await page.goto(lastLessonPath);
+  await expect(expand).toBeVisible();
+  await expect(navigator).toBeHidden();
+
+  // Although it was hidden, the list has already scrolled to the current lesson.
+  await expand.press("Enter");
+  await expect(navigator.locator('[aria-current="page"]')).toBeInViewport({ ratio: 1 });
+
+  // Reopening it and changing its width carry over too.
+  await separator.press("End");
+  await visibleOtherLesson(navigator).click();
+  await expect(page).not.toHaveURL(new RegExp(`${lastLessonPath}$`));
+  await expect(collapse).toBeVisible();
+  await expect(separator).toHaveAttribute("aria-valuenow", "34");
 });
 
 test("Next and navigator remain reachable after touch-device viewport changes", async ({

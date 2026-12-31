@@ -14,6 +14,7 @@ Routine dependency updates are left out.
 - Combined the navigator into one panel and the lesson title and body into one card, so
   the two columns line up. Closing the navigator now gives the lesson the full width, with
   the button to reopen it inside the lesson card (#500).
+- Kept the navigator closed or open, and its width, when moving to another lesson.
 - Held Prisma below version 8 until a planned migration (#496).
 - Refreshed the documentation across the project.
 
