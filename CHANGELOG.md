@@ -15,6 +15,8 @@ Routine dependency updates are left out.
   the two columns line up. Closing the navigator now gives the lesson the full width, with
   the button to reopen it inside the lesson card (#500).
 - Held Prisma below version 8 until a planned migration (#496).
+- Made CI fall back to a second registry for its Postgres image when the first one is
+  rate limited (#504).
 - Refreshed the documentation across the project.
 
 ## November 2026
