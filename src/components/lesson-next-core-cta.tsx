@@ -81,7 +81,7 @@ export default function LessonNextCoreCta({ modules, currentLessonSlug }: Lesson
   return (
     <>
       <div className="hidden md:block">
-        <div className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] px-5 py-4 shadow-[var(--shadow-soft)] md:px-6 md:py-4">
+        <div className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] px-5 py-4 shadow-[var(--shadow-soft)] md:px-8">
           <div className="flex items-center justify-between gap-4">
             <p
               className={`min-w-0 text-md font-semibold text-[color:var(--ink-700)] ${

@@ -11,7 +11,7 @@ import LessonContentLoading from "@/components/lesson-content-loading";
 import LessonNavigator from "@/components/lesson-navigator";
 import LessonNextCoreCta from "@/components/lesson-next-core-cta";
 import LessonProgressToggle from "@/components/lesson-progress-toggle";
-import NavigatorLayout from "@/components/navigator-layout";
+import NavigatorLayout, { NavigatorExpandButton } from "@/components/navigator-layout";
 import RecruitingTimeline from "@/components/recruiting-timeline";
 import { fetchLessonContent } from "@/lib/lesson-content";
 import { getLessonDocLinkMap } from "@/lib/lesson-doc-link-map";
@@ -79,7 +79,7 @@ type LessonContentPanelProps = {
 };
 
 /**
- * Resolve the lesson content body inside the page content card.
+ * Resolve the lesson content body inside the lesson card.
  *
  * @remarks
  * This function intentionally owns the slow published-content fetch so the
@@ -168,12 +168,12 @@ async function buildLessonContentPanel({
         </div>
       ) : null}
       {showFallbackNotice ? (
-        <div className="mt-3 rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] p-3 text-sm text-[color:var(--ink-700)]">
+        <div className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] p-3 text-sm text-[color:var(--ink-700)]">
           The live document is still syncing. Showing a full sample lesson below in the meantime.
         </div>
       ) : null}
       {showErrorState ? (
-        <div className="mt-3 rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] p-3 text-sm text-[color:var(--ink-700)]">
+        <div className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] p-3 text-sm text-[color:var(--ink-700)]">
           Lesson content is unavailable right now.{" "}
           <Link
             href={`/lesson/${lesson.slug}`}
@@ -194,7 +194,7 @@ async function buildLessonContentPanel({
         </div>
       ) : null}
       {contentHtml ? (
-        <div className="mt-4">
+        <div className="mt-4 first:mt-0">
           {recruitingTimeline ? (
             <RecruitingTimeline content={recruitingTimeline} sourceHtml={contentHtml} />
           ) : (
@@ -207,7 +207,7 @@ async function buildLessonContentPanel({
 }
 
 /**
- * Suspend only the lesson content card body while content resolves.
+ * Suspend only the lesson body while content resolves.
  */
 function LessonContentPanel({ contentPromise }: LessonContentPanelProps) {
   return use(contentPromise);
@@ -276,11 +276,12 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
           />
         }
       >
-        <div className="relative flex shrink-0 flex-col gap-6">
-          <div className="space-y-6">
-            <header className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] p-5 shadow-[var(--shadow-soft)] md:p-6">
+        <div className="relative flex shrink-0 flex-col gap-4">
+          <article className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] p-5 shadow-[var(--shadow-soft)] md:px-8 md:pb-8 md:pt-6">
+            <header className="border-b border-[color:var(--line-soft)] pb-5 md:pb-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-[color:var(--ink-600)]">
+                  <NavigatorExpandButton />
                   <span className="rounded-full border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] px-2.5 py-0.5 text-[color:var(--ink-700)]">
                     Module {lesson.module?.order ?? "?"}
                   </span>
@@ -295,19 +296,19 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
                 </div>
                 <LessonProgressToggle lessonSlug={lesson.slug} />
               </div>
-              <h1 className="font-display mt-5 text-2xl text-[color:var(--ink-900)] md:text-3xl lg:text-4xl">
+              <h1 className="font-display mt-5 text-balance text-2xl text-[color:var(--ink-900)] md:text-3xl lg:text-4xl">
                 {lesson.title}
               </h1>
             </header>
 
             <LessonAnalytics key={lesson.slug} lessonSlug={lesson.slug} lessonTitle={lesson.title}>
-              <section className="rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] p-5 shadow-[var(--shadow-soft)] md:p-6">
+              <section className="pt-5 md:pt-6">
                 <Suspense fallback={<LessonContentLoading />}>
                   <LessonContentPanel contentPromise={contentPromise} />
                 </Suspense>
               </section>
             </LessonAnalytics>
-          </div>
+          </article>
           <LessonNextCoreCta modules={modules} currentLessonSlug={lesson.slug} />
         </div>
       </NavigatorLayout>

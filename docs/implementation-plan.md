@@ -337,6 +337,9 @@ There is no account page. Signing in and out happens in the header.
 - [x] Reposition the mobile navigator toggle to avoid overlapping lesson content
 - [x] Remove the panels around the navigator and lesson cards so the cards sit directly on the page background
 - [x] Move the desktop navigator toggle into its title row, in the same place whether open or collapsed
+- [x] Give the lesson the full width when the navigator is collapsed, with the toggle inside the lesson card
+- [x] Combine the navigator into one panel, level with the lesson card and with a single column for completion checks
+- [x] Combine the lesson title and body into one card
 - [x] Add next-core-lesson CTA for mobile lesson navigation
 - [x] Add lesson content-card loading state for cold starts and content cache misses
 - [x] Show immediate main-panel loading overlay after lesson navigator clicks
