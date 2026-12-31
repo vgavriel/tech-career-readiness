@@ -250,6 +250,7 @@ one is busy. If you set `TEST_DB_PORT` yourself, that port must be free.
 - See [Dependency updates](dependency-updates.md) for the auto-merge policy and the CI coverage required for development-tool majors.
 - `typecheck`, `lint`, and `test:coverage` (unit tests with coverage) on every PR.
 - `test:integration` on every PR.
+- The database-backed jobs start Postgres with `scripts/start-ci-postgres.sh`, which falls back to a second registry when the first refuses the pull (see [Operations](system-design/operations.md#ci-entry-points)).
 - `test:e2e` on every PR targeting main and every main push, with manual runs available.
 - `test:e2e:recruiting` after `test:e2e`, and `test:a11y:recruiting` after `test:a11y`.
 - `test:a11y` on every Renovate PR, on the automated ESLint upgrade PR, on main, and through manual workflow dispatch.
