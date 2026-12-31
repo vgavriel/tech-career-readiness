@@ -215,8 +215,15 @@ test("lesson cards sit directly on the page background", async ({ page }) => {
     await collapse.press("Enter");
     const expand = page.getByRole("button", { name: "Expand navigator", exact: true });
     await expect(expand).toBeFocused();
+    // With reduced motion every style change is a 0.001ms transition, which WebKit can
+    // finish a frame late. Wait for the card to settle before measuring inside it.
+    await expect
+      .poll(async () => Math.abs((await lessonCard.boundingBox())!.x - navigatorBox.x), {
+        timeout: 5_000,
+        message: "Lesson card starts where the navigator did",
+      })
+      .toBeLessThanOrEqual(1);
     const wideCard = (await lessonCard.boundingBox())!;
-    expect(Math.abs(wideCard.x - navigatorBox.x)).toBeLessThanOrEqual(1);
     const icon = (await expand.locator("svg").boundingBox())!;
     const title = (await lessonCard.getByRole("heading", { level: 1 }).boundingBox())!;
     expect(Math.abs(icon.x - title.x)).toBeLessThanOrEqual(1);
