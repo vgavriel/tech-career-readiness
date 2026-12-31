@@ -2,10 +2,13 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  createContext,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -37,9 +40,13 @@ const GRID_TEMPLATE_BY_WIDTH: Record<(typeof WIDTH_STEPS)[number], string> = {
   34: "grid-cols-[34%_12px_minmax(0,1fr)]",
 };
 /**
- * The collapsed rail is just wide enough for the toggle, so it never covers the lesson.
+ * Collapsing gives the lesson the full width; its card then holds the toggle.
  */
-const COLLAPSED_GRID_CLASS = "grid-cols-[40px_12px_minmax(0,1fr)]";
+const COLLAPSED_GRID_CLASS = "grid-cols-[0px_0px_minmax(0,1fr)]";
+/**
+ * Reader scroll distance at which the toggle in the lesson card has left the view.
+ */
+const TOGGLE_HIDDEN_SCROLL_TOP = 72;
 /**
  * Grace period before showing the navigation overlay.
  *
@@ -70,13 +77,82 @@ const isSamePendingLessonNavigation = (
  */
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+type NavigatorToggleState = {
+  isCollapsed: boolean;
+  isMobile: boolean;
+  toggle: () => void;
+  toggleRef: RefObject<HTMLButtonElement | null>;
+};
+
+const NavigatorToggleContext = createContext<NavigatorToggleState | null>(null);
+
+/**
+ * Desktop button that hides or shows the navigator, wherever it is placed.
+ */
+const NavigatorToggle = ({
+  isCollapsed,
+  toggle,
+  toggleRef,
+  className,
+}: Omit<NavigatorToggleState, "isMobile"> & { className: string }) => (
+  <button
+    ref={toggleRef}
+    type="button"
+    onClick={toggle}
+    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[color:var(--ink-700)] transition-colors hover:bg-[color:var(--wash-200)] hover:text-[color:var(--ink-900)] ${className}`}
+    aria-label={isCollapsed ? "Expand navigator" : "Collapse navigator"}
+    aria-controls="lesson-navigator"
+    title={isCollapsed ? "Show curriculum" : "Hide curriculum"}
+  >
+    <svg
+      aria-hidden="true"
+      className="h-5 w-5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+    >
+      {!isCollapsed ? (
+        <path d="M9 4H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3z" fill="currentColor" opacity={0.2} />
+      ) : null}
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 4v16" />
+    </svg>
+  </button>
+);
+
+/**
+ * Button that reopens a collapsed desktop navigator, for the first row of the
+ * lesson card. Renders nothing while the navigator is open or on mobile.
+ *
+ * @remarks
+ * Every page using `NavigatorLayout` needs one: the layout has no other button at
+ * the top of the lesson. The margins line the icon up with the title below it and
+ * keep the button from making the row taller.
+ */
+export function NavigatorExpandButton() {
+  const state = useContext(NavigatorToggleContext);
+  if (!state || state.isMobile || !state.isCollapsed) {
+    return null;
+  }
+
+  return (
+    <NavigatorToggle
+      isCollapsed
+      toggle={state.toggle}
+      toggleRef={state.toggleRef}
+      className="-my-2 -ml-2.5 -mr-1"
+    />
+  );
+}
+
 /**
  * Layout shell that hosts the lesson navigator and main content.
  *
  * @remarks
  * The navigator and the lesson each sit in one card directly on the page
- * background, with their top edges level. On mobile the navigator's card becomes
- * an overlay.
+ * background, with their top edges level. Collapsing the navigator gives the
+ * lesson the full width. On mobile the navigator's card becomes an overlay.
  */
 export default function NavigatorLayout({
   navigator,
@@ -88,10 +164,14 @@ export default function NavigatorLayout({
   const lessonHash = useLessonHash();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
+  const toggleRef = useRef<HTMLButtonElement | null>(null);
+  const edgeTabRef = useRef<HTMLButtonElement | null>(null);
+  const moveFocusToToggleRef = useRef(false);
   const [navigatorWidth, setNavigatorWidth] = useState<(typeof WIDTH_STEPS)[number]>(26);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [isToggleScrolledAway, setIsToggleScrolledAway] = useState(false);
   const [pendingLessonNavigation, setPendingLessonNavigation] =
     useState<PendingLessonNavigation | null>(null);
   const [indicatorReadyNavigation, setIndicatorReadyNavigation] =
@@ -106,7 +186,26 @@ export default function NavigatorLayout({
 
   useEffect(() => {
     isCollapsedRef.current = isCollapsed;
+    if (moveFocusToToggleRef.current) {
+      moveFocusToToggleRef.current = false;
+      (edgeTabRef.current ?? toggleRef.current)?.focus({ preventScroll: true });
+    }
   }, [isCollapsed]);
+
+  /**
+   * Hide or show the desktop navigator. The button that was pressed is replaced by
+   * one in another place, so keyboard focus has to follow it.
+   */
+  const toggleNavigator = useCallback(() => {
+    const focused = document.activeElement;
+    moveFocusToToggleRef.current =
+      focused !== null && (focused === toggleRef.current || focused === edgeTabRef.current);
+    setIsCollapsed((collapsed) => !collapsed);
+  }, []);
+  const toggleState = useMemo(
+    () => ({ isCollapsed, isMobile, toggle: toggleNavigator, toggleRef }),
+    [isCollapsed, isMobile, toggleNavigator]
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -264,6 +363,7 @@ export default function NavigatorLayout({
     return isCollapsed ? COLLAPSED_GRID_CLASS : GRID_TEMPLATE_BY_WIDTH[navigatorWidth];
   }, [isCollapsed, isMobile, navigatorWidth]);
   const showMobileOverlay = isMobile && !isCollapsed;
+  const showEdgeTab = isCollapsed && (isMobile || isToggleScrolledAway);
 
   const findHashTarget = useCallback((hash: string) => {
     const trimmed = hash.trim();
@@ -540,11 +640,15 @@ export default function NavigatorLayout({
       ref={containerRef}
       className={`page-content relative mx-auto grid h-full min-h-0 w-full max-w-[1400px] grid-rows-[minmax(0,1fr)] items-start gap-0 px-2 sm:px-3 md:px-6 ${gridClass}`}
     >
-      {isMobile && isCollapsed ? (
+      {showEdgeTab ? (
+        // On desktop it sits in the lesson card's side padding, so it never covers text.
         <button
+          ref={edgeTabRef}
           type="button"
-          onClick={() => setIsCollapsed(false)}
-          className="absolute left-0 top-4 z-30 flex h-10 w-6 items-center justify-center rounded-r-full border border-l-0 border-[color:var(--line-soft)] bg-[color:var(--wash-0)] text-[color:var(--ink-700)] shadow-[var(--shadow-soft)] transition hover:border-[color:var(--ink-900)]"
+          onClick={toggleNavigator}
+          className={`absolute top-4 z-30 flex h-10 items-center justify-center rounded-r-full border border-l-0 border-[color:var(--line-soft)] bg-[color:var(--wash-0)] text-[color:var(--ink-700)] shadow-[var(--shadow-soft)] transition hover:border-[color:var(--ink-900)] ${
+            isMobile ? "left-0 w-6" : "left-[25px] w-7"
+          }`}
           aria-label="Open navigator"
           aria-controls="lesson-navigator"
         >
@@ -568,37 +672,14 @@ export default function NavigatorLayout({
           className="absolute inset-0 z-20 bg-[color:var(--scrim)]/20"
         />
       ) : null}
-      {!isMobile ? (
-        // Outside the aside, which is inert when collapsed, so the toggle keeps both its
-        // position and keyboard focus. The offsets center it on the navigator's title row and
-        // over its column of arrows.
-        <button
-          type="button"
-          onClick={() => setIsCollapsed((collapsed) => !collapsed)}
-          className="absolute left-[33px] top-[37px] z-40 flex h-10 w-10 items-center justify-center rounded-xl text-[color:var(--ink-700)] transition-colors hover:bg-[color:var(--wash-200)] hover:text-[color:var(--ink-900)]"
-          aria-label={isCollapsed ? "Expand navigator" : "Collapse navigator"}
-          aria-controls="lesson-navigator"
-          title={isCollapsed ? "Show curriculum" : "Hide curriculum"}
-        >
-          <svg
-            aria-hidden="true"
-            className="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.75}
-          >
-            {!isCollapsed ? (
-              <path
-                d="M9 4H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3z"
-                fill="currentColor"
-                opacity={0.2}
-              />
-            ) : null}
-            <rect x="3" y="4" width="18" height="16" rx="3" />
-            <path d="M9 4v16" />
-          </svg>
-        </button>
+      {!isMobile && !isCollapsed ? (
+        // The offsets center it on the navigator's title row and over its column of arrows.
+        <NavigatorToggle
+          isCollapsed={false}
+          toggle={toggleNavigator}
+          toggleRef={toggleRef}
+          className="absolute left-[33px] top-[37px] z-40"
+        />
       ) : null}
       <aside
         id="lesson-navigator"
@@ -661,7 +742,7 @@ export default function NavigatorLayout({
         <div
           className={`group relative z-40 flex h-full min-h-0 items-center justify-center touch-none ${
             isDragging ? "cursor-col-resize" : "cursor-ew-resize"
-          }`}
+          } ${isCollapsed ? "-ml-3 w-3" : ""}`}
           onPointerDown={handlePointerDown}
           role="separator"
           tabIndex={0}
@@ -688,9 +769,12 @@ export default function NavigatorLayout({
         tabIndex={-1}
         ref={mainRef}
         onClickCapture={handleMainClick}
+        onScroll={(event) =>
+          setIsToggleScrolledAway(event.currentTarget.scrollTop > TOGGLE_HIDDEN_SCROLL_TOP)
+        }
         aria-busy={isLessonNavigationPending}
         className={`scroll-panel relative -mr-2 flex h-full min-h-0 min-w-0 flex-col gap-6 overflow-y-auto overscroll-y-contain pb-4 pr-2 pt-4 sm:-mr-3 sm:pr-3 md:-mr-6 md:pb-6 md:pr-6 md:pt-6 ${
-          isMobile ? "-ml-2 pl-2 sm:-ml-3 sm:pl-3 md:-ml-6 md:pl-6" : "pl-0.5"
+          isMobile || isCollapsed ? "-ml-2 pl-2 sm:-ml-3 sm:pl-3 md:-ml-6 md:pl-6" : "pl-0.5"
         }`}
       >
         <div
@@ -698,7 +782,7 @@ export default function NavigatorLayout({
             isLessonNavigationPending ? "opacity-30" : ""
           }`}
         >
-          {children}
+          <NavigatorToggleContext value={toggleState}>{children}</NavigatorToggleContext>
         </div>
         {isLessonNavigationPending ? (
           <div

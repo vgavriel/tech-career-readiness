@@ -78,6 +78,7 @@ vi.mock("@/components/navigator-layout", () => ({
       <main>{children}</main>
     </div>
   ),
+  NavigatorExpandButton: () => null,
 }));
 
 vi.mock("@/lib/lesson-content", () => ({

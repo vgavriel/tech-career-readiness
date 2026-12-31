@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({
 import NavigatorLayout, {
   LESSON_NAVIGATION_FAILSAFE_MS,
   LESSON_NAVIGATION_INDICATOR_DELAY_MS,
+  NavigatorExpandButton,
 } from "@/components/navigator-layout";
 
 const mockMatchMedia = (matches = false) => {
@@ -104,6 +105,56 @@ describe("NavigatorLayout", () => {
 
     expect(screen.getByRole("separator")).toHaveClass("z-40");
     expect(screen.getByRole("button", { name: /collapse navigator/i })).toBeInTheDocument();
+  });
+
+  it("moves the toggle and its focus into the lesson when collapsed", () => {
+    render(
+      <NavigatorLayout navigator={<div>Navigator</div>}>
+        <NavigatorExpandButton />
+      </NavigatorLayout>
+    );
+    const lesson = screen.getByRole("main");
+    const collapse = screen.getByRole("button", { name: "Collapse navigator" });
+    expect(lesson).not.toContainElement(collapse);
+
+    collapse.focus();
+    fireEvent.click(collapse);
+
+    const expand = screen.getByRole("button", { name: "Expand navigator" });
+    expect(lesson).toContainElement(expand);
+    expect(expand).toHaveFocus();
+
+    fireEvent.click(expand);
+
+    expect(screen.queryByRole("button", { name: "Expand navigator" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Collapse navigator" })).toHaveFocus();
+  });
+
+  it("offers an edge tab once the lesson's own toggle has scrolled away", () => {
+    render(
+      <NavigatorLayout navigator={<div>Navigator</div>}>
+        <NavigatorExpandButton />
+      </NavigatorLayout>
+    );
+    const lesson = screen.getByRole("main");
+    lesson.scrollTop = 500;
+    fireEvent.scroll(lesson);
+    expect(screen.queryByRole("button", { name: "Open navigator" })).toBeNull();
+
+    const collapse = screen.getByRole("button", { name: "Collapse navigator" });
+    collapse.focus();
+    fireEvent.click(collapse);
+    const tab = screen.getByRole("button", { name: "Open navigator" });
+    expect(tab).toHaveFocus();
+
+    lesson.scrollTop = 0;
+    fireEvent.scroll(lesson);
+    expect(screen.queryByRole("button", { name: "Open navigator" })).toBeNull();
+
+    lesson.scrollTop = 500;
+    fireEvent.scroll(lesson);
+    fireEvent.click(screen.getByRole("button", { name: "Open navigator" }));
+    expect(screen.getByLabelText("Lesson navigator")).toHaveAttribute("aria-hidden", "false");
   });
 
   it("resizes with pointer drag and updates cursor state", async () => {

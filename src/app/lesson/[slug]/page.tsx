@@ -11,7 +11,7 @@ import LessonContentLoading from "@/components/lesson-content-loading";
 import LessonNavigator from "@/components/lesson-navigator";
 import LessonNextCoreCta from "@/components/lesson-next-core-cta";
 import LessonProgressToggle from "@/components/lesson-progress-toggle";
-import NavigatorLayout from "@/components/navigator-layout";
+import NavigatorLayout, { NavigatorExpandButton } from "@/components/navigator-layout";
 import RecruitingTimeline from "@/components/recruiting-timeline";
 import { fetchLessonContent } from "@/lib/lesson-content";
 import { getLessonDocLinkMap } from "@/lib/lesson-doc-link-map";
@@ -281,6 +281,7 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
             <header className="border-b border-[color:var(--line-soft)] pb-5 md:pb-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-[color:var(--ink-600)]">
+                  <NavigatorExpandButton />
                   <span className="rounded-full border border-[color:var(--line-soft)] bg-[color:var(--wash-50)] px-2.5 py-0.5 text-[color:var(--ink-700)]">
                     Module {lesson.module?.order ?? "?"}
                   </span>
