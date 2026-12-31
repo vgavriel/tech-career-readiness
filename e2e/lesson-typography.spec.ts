@@ -110,6 +110,51 @@ for (const theme of ["light", "dark"] as const) {
       await expect(content.locator("#typography-h2")).toHaveCSS("font-weight", "700");
     });
 
+    test("tables separate the header from the content however the doc groups rows", async ({
+      page,
+    }, testInfo) => {
+      const tables = page
+        .getByRole("main")
+        .getByTestId("lesson-content")
+        .locator("#typography-tables");
+      await expect(tables).toBeAttached();
+      const layouts = await tables.locator("table").evaluateAll((elements) =>
+        elements.map((element) => {
+          const table = element as HTMLTableElement;
+          const rows = Array.from(table.rows);
+          return {
+            id: table.id,
+            sections: Array.from(table.children, (section) => section.children.length),
+            lines: rows.map((row) =>
+              Array.from(row.cells, (cell) => parseFloat(getComputedStyle(cell).borderBottomWidth))
+            ),
+            gap: rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().bottom,
+          };
+        })
+      );
+
+      // The browser's parsed sections are what the table styles have to handle.
+      expect(layouts.map(({ id, sections }) => ({ id, sections }))).toEqual([
+        { id: "table-shared-section", sections: [2] },
+        { id: "table-pinned-header", sections: [1, 0, 1] },
+        { id: "table-trailing-empty-section", sections: [1, 1, 0] },
+      ]);
+      const stacked = page.viewportSize()!.width <= 640;
+      for (const { id, lines, gap } of layouts) {
+        if (stacked) {
+          // Each row is its own card, with a line between its stacked cells.
+          expect(gap, `${id} separates the header card`).toBeCloseTo(12, 0);
+          expect(lines, `${id} separates stacked cells`).toEqual([[0], [1, 0]]);
+        } else {
+          expect(gap, `${id} keeps its rows together`).toBeCloseTo(0, 0);
+          expect(lines, `${id} has one line, under the header`).toEqual([[1], [0, 0]]);
+        }
+      }
+
+      await tables.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath("table-header-lines.png") });
+    });
+
     test("blank lines from the doc leave a short gap between paragraphs", async ({ page }) => {
       const blankLines = page
         .getByRole("main")

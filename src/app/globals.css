@@ -507,8 +507,14 @@ body {
   border-right: 0;
 }
 
-.lesson-content tr:last-child th,
-.lesson-content tr:last-child td {
+/*
+ * Google Docs can export a header row in a section of its own, so a section's last row
+ * only ends the table when no later section has rows. :where() keeps this overridable
+ * by the stacked mobile layout.
+ */
+.lesson-content
+  :where(:is(thead, tbody, tfoot):not(:has(~ :is(thead, tbody, tfoot) > tr)) > tr:last-child)
+  > :is(th, td) {
   border-bottom: 0;
 }
 
@@ -612,7 +618,8 @@ body {
     overflow: hidden;
   }
 
-  .lesson-content tr + tr {
+  .lesson-content tr + tr,
+  .lesson-content :is(thead, tbody, tfoot):has(> tr) ~ :is(thead, tbody, tfoot) > tr:first-child {
     margin-top: 0.75rem;
   }
 
