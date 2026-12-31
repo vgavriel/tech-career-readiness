@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { type ReactNode, Suspense, use } from "react";
@@ -19,6 +20,7 @@ import { rewriteLessonDocLinks } from "@/lib/lesson-doc-links";
 import { getLessonExample } from "@/lib/lesson-examples";
 import { buildLessonRedirectPath, findLessonBySlug } from "@/lib/lesson-slug";
 import { getStaticLessonContent } from "@/lib/lesson-static-content";
+import { NAVIGATOR_COOKIE } from "@/lib/navigator-state";
 import { parseRecruitingTimeline } from "@/lib/recruiting-timeline";
 import { getRoadmapModules } from "@/lib/roadmap-modules";
 
@@ -241,9 +243,10 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
     permanentRedirect(buildLessonRedirectPath(lesson.slug, rawSearchParams));
   }
 
-  const [modules, lessonDocLinkMap] = await Promise.all([
+  const [modules, lessonDocLinkMap, cookieStore] = await Promise.all([
     getRoadmapModules(),
     getLessonDocLinkMap(),
+    cookies(),
   ]);
 
   const lessonExample = getLessonExample(lesson.slug);
@@ -268,6 +271,7 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
     <div className="page-shell h-full overflow-hidden">
       <NavigatorLayout
         renderedLessonRouteKey={renderedLessonRouteKey}
+        savedNavigatorState={cookieStore.get(NAVIGATOR_COOKIE)?.value}
         navigator={
           <LessonNavigator
             modules={modules}

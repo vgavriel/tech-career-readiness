@@ -47,6 +47,9 @@ placed directly on the page background, with their top edges level.
 - While collapsed, the lesson card takes the full width and holds the button that
   reopens the navigator (`NavigatorExpandButton`). Once that button scrolls out of
   view, a small tab at the card's left edge does the same.
+- On wide screens the navigator stays closed or open, at the same width, in the next
+  lesson and on the next visit. The choice is a browser-only cookie (`tcr-navigator`),
+  so the server can send the page already laid out; it isn't tied to an account.
 - At 960px and below, the navigator opens as an overlay from an "Open navigator"
   button. While closed it is hidden and can't receive focus.
 - The lesson content and the Next button scroll together inside the reader.
@@ -55,6 +58,7 @@ Where it lives:
 
 - Layout: [`src/components/navigator-layout.tsx`](../../src/components/navigator-layout.tsx)
 - Navigator: [`src/components/lesson-navigator.tsx`](../../src/components/lesson-navigator.tsx)
+- Saved navigator state: [`src/lib/navigator-state.ts`](../../src/lib/navigator-state.ts)
 - Browser coverage: [`e2e/lesson-layout.spec.ts`](../../e2e/lesson-layout.spec.ts)
 
 ### Lesson heading hierarchy

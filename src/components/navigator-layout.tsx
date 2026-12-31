@@ -16,6 +16,12 @@ import {
 } from "react";
 
 import { pushLessonHash, useLessonHash } from "@/hooks/use-lesson-hash";
+import {
+  getInitialNavigatorState,
+  NAVIGATOR_WIDTHS,
+  type NavigatorWidth,
+  saveNavigatorState,
+} from "@/lib/navigator-state";
 
 type NavigatorLayoutProps = {
   navigator: React.ReactNode;
@@ -24,12 +30,15 @@ type NavigatorLayoutProps = {
    * Route key for the lesson children rendered by the server.
    */
   renderedLessonRouteKey?: string;
+  /**
+   * Value of the `NAVIGATOR_COOKIE` cookie sent with the page request.
+   */
+  savedNavigatorState?: string;
 };
 
-const WIDTH_STEPS = [20, 22, 24, 26, 28, 30, 32, 34] as const;
-const MIN_WIDTH = WIDTH_STEPS[0];
-const MAX_WIDTH = WIDTH_STEPS[WIDTH_STEPS.length - 1];
-const GRID_TEMPLATE_BY_WIDTH: Record<(typeof WIDTH_STEPS)[number], string> = {
+const MIN_WIDTH = NAVIGATOR_WIDTHS[0];
+const MAX_WIDTH = NAVIGATOR_WIDTHS[NAVIGATOR_WIDTHS.length - 1];
+const GRID_TEMPLATE_BY_WIDTH: Record<NavigatorWidth, string> = {
   20: "grid-cols-[20%_12px_minmax(0,1fr)]",
   22: "grid-cols-[22%_12px_minmax(0,1fr)]",
   24: "grid-cols-[24%_12px_minmax(0,1fr)]",
@@ -41,8 +50,23 @@ const GRID_TEMPLATE_BY_WIDTH: Record<(typeof WIDTH_STEPS)[number], string> = {
 };
 /**
  * Collapsing gives the lesson the full width; its card then holds the toggle.
+ * The hidden navigator leaves the grid, so only the separator precedes the lesson.
  */
-const COLLAPSED_GRID_CLASS = "grid-cols-[0px_0px_minmax(0,1fr)]";
+const COLLAPSED_GRID_CLASS = "grid-cols-[0px_minmax(0,1fr)]";
+/**
+ * Width a collapsed navigator keeps while hidden, so its list wraps and scrolls to
+ * the current lesson just as it will once reopened.
+ */
+const HIDDEN_WIDTH_CLASS: Record<NavigatorWidth, string> = {
+  20: "w-[20%]",
+  22: "w-[22%]",
+  24: "w-[24%]",
+  26: "w-[26%]",
+  28: "w-[28%]",
+  30: "w-[30%]",
+  32: "w-[32%]",
+  34: "w-[34%]",
+};
 /**
  * Reader scroll distance at which the toggle in the lesson card has left the view.
  */
@@ -153,11 +177,15 @@ export function NavigatorExpandButton() {
  * The navigator and the lesson each sit in one card directly on the page
  * background, with their top edges level. Collapsing the navigator gives the
  * lesson the full width. On mobile the navigator's card becomes an overlay.
+ *
+ * Every lesson is a new page and mounts a new layout, so the desktop state is
+ * saved and handed to the next one.
  */
 export default function NavigatorLayout({
   navigator,
   children,
   renderedLessonRouteKey,
+  savedNavigatorState,
 }: NavigatorLayoutProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -167,8 +195,9 @@ export default function NavigatorLayout({
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const edgeTabRef = useRef<HTMLButtonElement | null>(null);
   const moveFocusToToggleRef = useRef(false);
-  const [navigatorWidth, setNavigatorWidth] = useState<(typeof WIDTH_STEPS)[number]>(26);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [initialState] = useState(() => getInitialNavigatorState(savedNavigatorState));
+  const [navigatorWidth, setNavigatorWidth] = useState(initialState.width);
+  const [isCollapsed, setIsCollapsed] = useState(initialState.isCollapsed);
   const [isDragging, setIsDragging] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isToggleScrolledAway, setIsToggleScrolledAway] = useState(false);
@@ -177,6 +206,7 @@ export default function NavigatorLayout({
   const [indicatorReadyNavigation, setIndicatorReadyNavigation] =
     useState<PendingLessonNavigation | null>(null);
   const isCollapsedRef = useRef(isCollapsed);
+  const lastSavedStateRef = useRef(initialState);
   const collapsedByMediaRef = useRef(false);
   const collapsedStateBeforeAutoRef = useRef(false);
   const currentLessonRouteKey = useMemo(() => {
@@ -191,6 +221,18 @@ export default function NavigatorLayout({
       (edgeTabRef.current ?? toggleRef.current)?.focus({ preventScroll: true });
     }
   }, [isCollapsed]);
+
+  useEffect(() => {
+    // The mobile overlay always starts closed, which says nothing about the desktop choice.
+    const last = lastSavedStateRef.current;
+    if (isMobile || (last.isCollapsed === isCollapsed && last.width === navigatorWidth)) {
+      return;
+    }
+
+    const state = { isCollapsed, width: navigatorWidth };
+    lastSavedStateRef.current = state;
+    saveNavigatorState(state);
+  }, [isCollapsed, isMobile, navigatorWidth]);
 
   /**
    * Hide or show the desktop navigator. The button that was pressed is replaced by
@@ -284,7 +326,7 @@ export default function NavigatorLayout({
         const rect = containerRef.current.getBoundingClientRect();
         const nextPercent = ((moveEvent.clientX - rect.left) / rect.width) * 100;
         const clamped = clamp(nextPercent, MIN_WIDTH, MAX_WIDTH);
-        const closest = WIDTH_STEPS.reduce((best, candidate) =>
+        const closest = NAVIGATOR_WIDTHS.reduce((best, candidate) =>
           Math.abs(candidate - clamped) < Math.abs(best - clamped) ? candidate : best
         );
 
@@ -312,7 +354,7 @@ export default function NavigatorLayout({
       if (isMobile) {
         return;
       }
-      const currentIndex = WIDTH_STEPS.indexOf(navigatorWidth);
+      const currentIndex = NAVIGATOR_WIDTHS.indexOf(navigatorWidth);
 
       if (event.key === "ArrowLeft") {
         event.preventDefault();
@@ -323,7 +365,7 @@ export default function NavigatorLayout({
           setIsCollapsed(true);
           return;
         }
-        setNavigatorWidth(WIDTH_STEPS[currentIndex - 1]);
+        setNavigatorWidth(NAVIGATOR_WIDTHS[currentIndex - 1]);
         return;
       }
 
@@ -334,10 +376,10 @@ export default function NavigatorLayout({
           setNavigatorWidth(MIN_WIDTH);
           return;
         }
-        if (currentIndex >= WIDTH_STEPS.length - 1) {
+        if (currentIndex >= NAVIGATOR_WIDTHS.length - 1) {
           return;
         }
-        setNavigatorWidth(WIDTH_STEPS[currentIndex + 1]);
+        setNavigatorWidth(NAVIGATOR_WIDTHS[currentIndex + 1]);
         return;
       }
 
@@ -690,8 +732,10 @@ export default function NavigatorLayout({
             ? `absolute inset-y-0 left-0 z-30 h-full w-[min(92vw,360px)] transform rounded-2xl border border-[color:var(--line-soft)] bg-[color:var(--wash-0)] shadow-[var(--shadow-card)] transition-transform duration-200 ${
                 isCollapsed ? "-translate-x-full invisible pointer-events-none" : "translate-x-0"
               }`
-            : `h-full transition-[width] duration-200 ${
-                isCollapsed ? "invisible pointer-events-none opacity-0" : "opacity-100"
+            : `h-full ${
+                isCollapsed
+                  ? `invisible pointer-events-none absolute left-0 top-0 ${HIDDEN_WIDTH_CLASS[navigatorWidth]}`
+                  : ""
               }`
         }`}
         aria-hidden={isCollapsed}
