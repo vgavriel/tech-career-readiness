@@ -446,6 +446,7 @@ There is no account page. Signing in and out happens in the header.
 - [x] Hold Prisma below 8 in Renovate until the app is migrated to the Prisma 8 ORM and CLI
 - [x] Align declared Node.js types and runtime support on one Node.js line (24 at the time, now 26)
 - [x] Align local and CI PostgreSQL on one version (18 at the time, now 19) and enable Docker Compose update monitoring
+- [x] Start CI PostgreSQL from the test Compose file, with a second registry to fall back to when one refuses the pull
 
 ### Phase 23 — Targeted repository email notifications
 
