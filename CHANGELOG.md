@@ -17,6 +17,8 @@ Routine dependency updates are left out.
 - Held Prisma below version 8 until a planned migration (#496).
 - Fixed lesson tables that were missing the line between the header and the content,
   and made row spacing and lines consistent on phones (#503).
+- Made CI fall back to a second registry for its Postgres image when the first one is
+  rate limited (#504).
 - Refreshed the documentation across the project.
 
 ## November 2026

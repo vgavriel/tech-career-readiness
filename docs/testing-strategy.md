@@ -212,6 +212,8 @@ headings inside lesson content cannot make the title locator ambiguous.
 - Fix time with `TZ=UTC` and fake timers when needed.
 - Use role- and label-based queries instead of fragile selectors.
 - Avoid arbitrary sleeps; rely on Playwright/Vitest auto-waits.
+- Poll a position or size after an action changes the layout. `boundingBox()` reads it once,
+  and with reduced motion WebKit can report the old layout until the next frame.
 - Keep lesson navigation within one document to exercise the router cache. For
   delayed navigation, hold target requests (including prefetches) before loading
   the source page, wait for the navigator to hydrate, and assert no document reload.
@@ -252,6 +254,7 @@ one is busy. If you set `TEST_DB_PORT` yourself, that port must be free.
 - See [Dependency updates](dependency-updates.md) for the auto-merge policy and the CI coverage required for development-tool majors.
 - `typecheck`, `lint`, and `test:coverage` (unit tests with coverage) on every PR.
 - `test:integration` on every PR.
+- The database-backed jobs start Postgres with `scripts/start-ci-postgres.sh`, which falls back to a second registry when the first refuses the pull (see [Operations](system-design/operations.md#ci-entry-points)).
 - `test:e2e` on every PR targeting main and every main push, with manual runs available.
 - `test:e2e:recruiting` after `test:e2e`, and `test:a11y:recruiting` after `test:a11y`.
 - `test:a11y` on every Renovate PR, on the automated ESLint upgrade PR, on main, and through manual workflow dispatch.
